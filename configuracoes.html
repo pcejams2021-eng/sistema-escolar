@@ -1,327 +1,379 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Configurações - Sistema Escolar</title>
-
     <link rel="stylesheet" href="style.css">
-
 </head>
 
 <body>
 
-    <div class="dashboard">
+<div class="dashboard">
 
-        <!-- MENU LATERAL -->
+    <aside class="sidebar">
 
-        <aside class="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon">SE</div>
+            <h2>Sistema Escolar</h2>
+            <p>Gestão Escolar</p>
+        </div>
 
-            <div class="sidebar-logo">
+        <nav class="menu">
+            <a href="dashboard.html">🏠 Início</a>
+            <a href="usuarios.html">👥 Usuários</a>
+            <a href="escolas.html">🏫 Escolas</a>
+            <a href="relatorios.html">📊 Relatórios</a>
+            <a href="configuracoes.html" class="active">⚙️ Configurações</a>
+        </nav>
 
-                <div class="logo-icon">SE</div>
+        <button class="logout" onclick="sair()">Sair</button>
 
-                <h2>Sistema Escolar</h2>
+    </aside>
 
-                <p>Gestão de Usuários</p>
+    <main class="content">
+
+        <header class="topbar">
+            <div>
+                <h1>Configurações</h1>
+                <p>Gerenciamento do sistema escolar</p>
+            </div>
+            <div class="user">👤 Administrador</div>
+        </header>
+
+        <section class="page-header">
+            <div>
+                <h2>Configurações do Sistema</h2>
+                <p>Personalize as informações e preferências.</p>
+            </div>
+        </section>
+
+        <!-- CONFIGURAÇÕES GERAIS -->
+
+        <section class="panel form-panel">
+
+            <h2>⚙️ Dados gerais</h2>
+
+            <form id="configForm">
+
+                <div class="form-group">
+                    <label for="nomeSistema">Nome do Sistema</label>
+                    <input type="text" id="nomeSistema" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="emailSistema">E-mail Administrativo</label>
+                    <input type="email" id="emailSistema" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="temaSistema">Tema</label>
+                    <select id="temaSistema">
+                        <option value="Claro">Claro</option>
+                        <option value="Escuro">Escuro</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="notificacoes">Notificações</label>
+                    <select id="notificacoes">
+                        <option value="Ativadas">Ativadas</option>
+                        <option value="Desativadas">Desativadas</option>
+                    </select>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="save-button">
+                        💾 Salvar Configurações
+                    </button>
+                </div>
+
+            </form>
+
+            <p id="mensagem"></p>
+
+        </section>
+
+        <!-- SEGURANÇA -->
+
+        <section class="panel">
+
+            <h2>🔐 Segurança</h2>
+
+            <p>
+                As configurações de segurança serão implementadas
+                na próxima etapa.
+            </p>
+
+        </section>
+
+        <!-- BACKUP -->
+
+        <section class="panel">
+
+            <h2>💾 Backup do Sistema</h2>
+
+            <p>
+                Faça o download de uma cópia de segurança
+                do banco de dados do Sistema Escolar.
+            </p>
+
+            <button
+                type="button"
+                class="save-button"
+                onclick="baixarBackup()">
+                📥 Baixar Backup
+            </button>
+
+            <p id="mensagemBackup"></p>
+
+            <hr>
+
+            <h3>📤 Restaurar Backup</h3>
+
+            <p>
+                Selecione um arquivo de backup (.db)
+                para validar sua integridade.
+            </p>
+
+            <div class="form-group">
+
+                <label for="arquivoBackup">
+                    Arquivo de Backup
+                </label>
+
+                <input
+                    type="file"
+                    id="arquivoBackup"
+                    accept=".db"
+                >
 
             </div>
 
-
-            <nav class="menu">
-
-                <a href="dashboard.html">
-                    🏠 Início
-                </a>
-
-                <a href="usuarios.html">
-                    👥 Usuários
-                </a>
-
-                <a href="escolas.html">
-                    🏫 Escolas
-                </a>
-
-                <a href="relatorios.html">
-                    📊 Relatórios
-                </a>
-
-                <a href="configuracoes.html" class="active">
-                    ⚙️ Configurações
-                </a>
-
-            </nav>
-
-
-            <button class="logout" onclick="sair()">
-                Sair
+            <button
+                type="button"
+                class="save-button"
+                onclick="restaurarBackup()">
+                📤 Validar Backup
             </button>
 
-        </aside>
+            <p id="mensagemRestauracao"></p>
 
+        </section>
 
-        <!-- CONTEÚDO PRINCIPAL -->
+    </main>
 
-        <main class="content">
+</div>
 
-            <header class="topbar">
+<script src="script.js"></script>
 
-                <h1>Configurações</h1>
+<script>
 
-                <div class="user">
-                    👤 Administrador
-                </div>
+// =====================================
+// CARREGAR CONFIGURAÇÕES
+// =====================================
 
-            </header>
+async function carregarConfiguracoes() {
 
+    try {
 
-            <!-- CABEÇALHO -->
+        const resposta = await fetch("/api/configuracoes");
 
-            <section class="page-header">
-
-                <div>
-
-                    <h2>Configurações do Sistema</h2>
-
-                    <p>
-                        Personalize as informações e preferências do sistema.
-                    </p>
-
-                </div>
-
-            </section>
-
-
-            <!-- FORMULÁRIO -->
-
-            <section class="panel form-panel">
-
-                <form id="configForm">
-
-                    <div class="form-group">
-
-                        <label for="nomeSistema">
-                            Nome do Sistema
-                        </label>
-
-                        <input
-                            type="text"
-                            id="nomeSistema"
-                            placeholder="Digite o nome do sistema"
-                            required
-                        >
-
-                    </div>
-
-
-                    <div class="form-group">
-
-                        <label for="emailSistema">
-                            E-mail Administrativo
-                        </label>
-
-                        <input
-                            type="email"
-                            id="emailSistema"
-                            placeholder="Digite o e-mail administrativo"
-                            required
-                        >
-
-                    </div>
-
-
-                    <div class="form-group">
-
-                        <label for="temaSistema">
-                            Tema
-                        </label>
-
-                        <select id="temaSistema">
-
-                            <option value="Claro">
-                                Claro
-                            </option>
-
-                            <option value="Escuro">
-                                Escuro
-                            </option>
-
-                        </select>
-
-                    </div>
-
-
-                    <div class="form-group">
-
-                        <label for="notificacoes">
-                            Notificações
-                        </label>
-
-                        <select id="notificacoes">
-
-                            <option value="Ativadas">
-                                Ativadas
-                            </option>
-
-                            <option value="Desativadas">
-                                Desativadas
-                            </option>
-
-                        </select>
-
-                    </div>
-
-
-                    <div class="form-actions">
-
-                        <button
-                            type="submit"
-                            class="save-button">
-
-                            💾 Salvar Configurações
-
-                        </button>
-
-                    </div>
-
-                </form>
-
-            </section>
-
-        </main>
-
-    </div>
-
-
-    <!-- JAVASCRIPT -->
-
-    <script src="script.js"></script>
-
-
-    <script>
-
-        // ===============================
-        // CARREGAR CONFIGURAÇÕES
-        // ===============================
-
-        function carregarConfiguracoes() {
-
-            const configuracoes =
-                JSON.parse(
-                    localStorage.getItem("configuracoes")
-                );
-
-
-            if (!configuracoes) {
-
-                return;
-
-            }
-
-
-            document.getElementById("nomeSistema").value =
-                configuracoes.nome || "";
-
-
-            document.getElementById("emailSistema").value =
-                configuracoes.email || "";
-
-
-            document.getElementById("temaSistema").value =
-                configuracoes.tema || "Claro";
-
-
-            document.getElementById("notificacoes").value =
-                configuracoes.notificacoes || "Ativadas";
-
+        if (!resposta.ok) {
+            throw new Error("Erro ao carregar configurações.");
         }
 
+        const config = await resposta.json();
 
-        // ===============================
-        // SALVAR CONFIGURAÇÕES
-        // ===============================
+        document.getElementById("nomeSistema").value =
+            config.nome || "";
 
-        document
-            .getElementById("configForm")
-            .addEventListener("submit", function(event) {
+        document.getElementById("emailSistema").value =
+            config.email || "";
 
-                event.preventDefault();
+        document.getElementById("temaSistema").value =
+            config.tema || "Claro";
 
+        document.getElementById("notificacoes").value =
+            config.notificacoes || "Ativadas";
 
-                const nome =
-                    document.getElementById("nomeSistema").value.trim();
+    } catch (erro) {
 
+        document.getElementById("mensagem").textContent =
+            erro.message;
 
-                const email =
-                    document.getElementById("emailSistema").value.trim();
+    }
 
+}
 
-                const tema =
-                    document.getElementById("temaSistema").value;
+// =====================================
+// SALVAR CONFIGURAÇÕES
+// =====================================
 
+document.getElementById("configForm")
+.addEventListener("submit", async function(event) {
 
-                const notificacoes =
-                    document.getElementById("notificacoes").value;
+    event.preventDefault();
 
+    const dados = {
 
-                if (nome === "") {
+        nome: document.getElementById("nomeSistema").value.trim(),
 
-                    alert("Digite o nome do sistema.");
+        email: document.getElementById("emailSistema").value.trim(),
 
-                    return;
+        tema: document.getElementById("temaSistema").value,
 
-                }
+        notificacoes: document.getElementById("notificacoes").value
 
+    };
 
-                if (email === "") {
+    const mensagem = document.getElementById("mensagem");
 
-                    alert("Digite o e-mail administrativo.");
+    try {
 
-                    return;
+        const resposta = await fetch("/api/configuracoes", {
 
-                }
+            method: "PUT",
 
+            headers: {
+                "Content-Type": "application/json"
+            },
 
-                const configuracoes = {
+            body: JSON.stringify(dados)
 
-                    nome: nome,
+        });
 
-                    email: email,
+        const resultado = await resposta.json();
 
-                    tema: tema,
+        if (!resposta.ok) {
+            throw new Error(resultado.mensagem);
+        }
 
-                    notificacoes: notificacoes
+        mensagem.textContent = resultado.mensagem;
+        mensagem.style.color = "green";
 
-                };
+    } catch (erro) {
 
+        mensagem.textContent = erro.message;
+        mensagem.style.color = "red";
 
-                localStorage.setItem(
+    }
 
-                    "configuracoes",
+});
 
-                    JSON.stringify(configuracoes)
+// =====================================
+// BAIXAR BACKUP
+// =====================================
 
-                );
+async function baixarBackup() {
 
+    const mensagem = document.getElementById("mensagemBackup");
 
-                alert(
-                    "Configurações salvas com sucesso!"
-                );
+    mensagem.textContent = "Preparando backup...";
 
-            });
+    try {
 
+        const resposta = await fetch("/api/backup");
 
-        // ===============================
-        // CARREGAR AO ABRIR
-        // ===============================
+        if (!resposta.ok) {
+            throw new Error("Erro ao gerar backup.");
+        }
 
-        carregarConfiguracoes();
+        const arquivo = await resposta.blob();
 
-    </script>
+        const url = URL.createObjectURL(arquivo);
+
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = "backup-sistema-escolar.db";
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        mensagem.textContent = "Backup baixado com sucesso!";
+        mensagem.style.color = "green";
+
+    } catch (erro) {
+
+        mensagem.textContent = erro.message;
+        mensagem.style.color = "red";
+
+    }
+
+}
+
+// =====================================
+// VALIDAR BACKUP
+// =====================================
+
+async function restaurarBackup() {
+
+    const arquivo = document.getElementById("arquivoBackup").files[0];
+
+    const mensagem = document.getElementById("mensagemRestauracao");
+
+    if (!arquivo) {
+
+        mensagem.textContent = "Selecione um arquivo primeiro.";
+        mensagem.style.color = "red";
+
+        return;
+
+    }
+
+    if (!arquivo.name.toLowerCase().endsWith(".db")) {
+
+        mensagem.textContent = "Selecione um arquivo .db.";
+        mensagem.style.color = "red";
+
+        return;
+
+    }
+
+    const dados = new FormData();
+
+    dados.append("backup", arquivo);
+
+    try {
+
+        mensagem.textContent = "Validando arquivo...";
+
+        const resposta = await fetch("/api/backup/restaurar", {
+
+            method: "POST",
+
+            body: dados
+
+        });
+
+        const resultado = await resposta.json();
+
+        mensagem.textContent = resultado.mensagem;
+
+        mensagem.style.color = resposta.ok ? "green" : "red";
+
+    } catch (erro) {
+
+        mensagem.textContent = "Erro ao validar backup.";
+        mensagem.style.color = "red";
+
+    }
+
+}
+
+// =====================================
+// INICIALIZAR
+// =====================================
+
+document.addEventListener("DOMContentLoaded", carregarConfiguracoes);
+
+</script>
 
 </body>
-
 </html>

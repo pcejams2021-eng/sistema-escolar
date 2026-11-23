@@ -1,381 +1,542 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Usuários - Sistema Escolar</title>
 
     <link rel="stylesheet" href="style.css">
-
 </head>
 
 <body>
 
-    <div class="dashboard">
+<div class="dashboard">
 
-        <!-- MENU LATERAL -->
+    <!-- MENU LATERAL -->
 
-        <aside class="sidebar">
+    <aside class="sidebar">
 
-            <div class="sidebar-logo">
+        <div class="sidebar-logo">
+            <div class="logo-icon">SE</div>
+            <h2>Sistema Escolar</h2>
+            <p>Gestão de Usuários</p>
+        </div>
 
-                <div class="logo-icon">SE</div>
+        <nav class="menu">
 
-                <h2>Sistema Escolar</h2>
+            <a href="dashboard.html">🏠 Início</a>
 
-                <p>Gestão de Usuários</p>
+            <a href="usuarios.html" class="active">
+                👥 Usuários
+            </a>
+
+            <a href="escolas.html">🏫 Escolas</a>
+
+            <a href="relatorios.html">📊 Relatórios</a>
+
+            <a href="configuracoes.html">⚙️ Configurações</a>
+
+        </nav>
+
+        <button
+            type="button"
+            class="logout"
+            onclick="sair()">
+            Sair
+        </button>
+
+    </aside>
+
+
+    <!-- CONTEÚDO PRINCIPAL -->
+
+    <main class="content">
+
+        <header class="topbar">
+
+            <div>
+                <h1>Usuários</h1>
+                <p>Gerenciamento de usuários do sistema</p>
+            </div>
+
+            <div class="user">
+                👤 Administrador
+            </div>
+
+        </header>
+
+
+        <!-- CABEÇALHO -->
+
+        <section class="page-header">
+
+            <div>
+                <h2>Lista de Usuários</h2>
+
+                <p>
+                    Gerencie os usuários cadastrados no sistema.
+                </p>
+            </div>
+
+            <button
+                type="button"
+                class="new-user"
+                onclick="novoUsuario()">
+                + Novo Usuário
+            </button>
+
+        </section>
+
+
+        <!-- PESQUISA -->
+
+        <section class="panel">
+
+            <div class="search-box">
+
+                <input
+                    type="text"
+                    id="pesquisa"
+                    placeholder="Pesquisar por nome ou e-mail..."
+                    oninput="pesquisarUsuario()">
 
             </div>
 
+        </section>
 
-            <nav class="menu">
 
-                <a href="dashboard.html">
-                    🏠 Início
-                </a>
+        <!-- TABELA -->
 
-                <a href="usuarios.html" class="active">
-                    👥 Usuários
-                </a>
+        <section class="panel table-panel">
 
-                <a href="escolas.html">
-                    🏫 Escolas
-                </a>
+            <table>
 
-                <a href="relatorios.html">
-                    📊 Relatórios
-                </a>
+                <thead>
+    <tr>
+        <th>Nome</th>
+        <th>E-mail</th>
+        <th>CPF</th>
+        <th>Telefone</th>
+        <th>Perfil</th>
+        <th>Escola</th>
+        <th>Status</th>
+        <th>Ações</th>
+    </tr>
+</thead>
 
-                <a href="configuracoes.html">
-                    ⚙️ Configurações
-                </a>
+                <tbody id="tabelaUsuarios">
 
-            </nav>
-
-
-            <button class="logout" onclick="sair()">
-                Sair
-            </button>
-
-        </aside>
-
-
-        <!-- CONTEÚDO -->
-
-        <main class="content">
-
-            <header class="topbar">
-
-                <h1>Usuários</h1>
-
-                <div class="user">
-                    👤 Administrador
-                </div>
-
-            </header>
-
-
-            <!-- CABEÇALHO -->
-
-            <section class="page-header">
-
-                <div>
-
-                    <h2>Lista de Usuários</h2>
-
-                    <p>
-                        Gerencie os usuários cadastrados no sistema.
-                    </p>
-
-                </div>
-
-
-                <button
-                    class="new-user"
-                    onclick="novoUsuario()">
-
-                    + Novo Usuário
-
-                </button>
-
-            </section>
-
-
-            <!-- PESQUISA -->
-
-            <section class="panel">
-
-                <div class="search-box">
-
-                    <input
-                        type="text"
-                        id="pesquisa"
-                        placeholder="Pesquisar usuário..."
-                        onkeyup="pesquisarUsuario()"
-                    >
-
-                </div>
-
-            </section>
-
-
-            <!-- TABELA -->
-
-            <section class="panel table-panel">
-
-                <table>
-
-                    <thead>
-
-                        <tr>
-
-                            <th>Nome</th>
-
-                            <th>E-mail</th>
-
-                            <th>Perfil</th>
-
-                            <th>Escola</th>
-
-                            <th>Status</th>
-
-                            <th>Ações</th>
-
-                        </tr>
-
-                    </thead>
-
-
-                    <tbody id="tabelaUsuarios">
-
-                    </tbody>
-
-                </table>
-
-            </section>
-
-        </main>
-
-    </div>
-
-
-    <script>
-
-        // ===============================
-        // CARREGAR USUÁRIOS
-        // ===============================
-
-        function carregarUsuarios() {
-
-            const tabela =
-                document.getElementById("tabelaUsuarios");
-
-            const usuarios =
-                JSON.parse(localStorage.getItem("usuarios")) || [];
-
-
-            tabela.innerHTML = "";
-
-
-            if (usuarios.length === 0) {
-
-                tabela.innerHTML = `
                     <tr>
-
                         <td colspan="6">
-                            Nenhum usuário cadastrado.
+                            Carregando usuários...
                         </td>
-
                     </tr>
-                `;
 
-                return;
+                </tbody>
 
-            }
+            </table>
 
+        </section>
 
-            usuarios.forEach(function(usuario, indice) {
+    </main>
 
-                const linha =
-                    document.createElement("tr");
-
-
-                linha.innerHTML = `
-
-                    <td>
-                        ${usuario.nome}
-                    </td>
-
-                    <td>
-                        ${usuario.email}
-                    </td>
-
-                    <td>
-                        ${usuario.perfil}
-                    </td>
-
-                    <td>
-                        ${usuario.escola}
-                    </td>
-
-                    <td>
-
-                        <span class="status ativo">
-                            Ativo
-                        </span>
-
-                    </td>
-
-                    <td>
-
-                        <button
-                            class="action-button"
-                            onclick="editarUsuario(${indice})">
-
-                            Editar
-
-                        </button>
+</div>
 
 
-                        <button
-                            class="action-button"
-                            onclick="excluirUsuario(${indice})">
+<script src="script.js"></script>
 
-                            Excluir
+<script>
 
-                        </button>
+// =====================================
+// CONFIGURAÇÃO
+// =====================================
 
-                    </td>
-
-                `;
+let listaUsuarios = [];
 
 
-                tabela.appendChild(linha);
+// =====================================
+// CARREGAR USUÁRIOS
+// =====================================
 
-            });
+async function carregarUsuarios() {
 
+    const tabela =
+        document.getElementById("tabelaUsuarios");
+
+    tabela.innerHTML = `
+        <tr>
+            <td colspan="6">Carregando usuários...</td>
+        </tr>
+    `;
+
+    try {
+
+        const resposta = await fetch("/api/usuarios");
+
+        if (!resposta.ok) {
+            throw new Error("Erro ao carregar usuários.");
         }
 
+        listaUsuarios = await resposta.json();
 
-        // ===============================
-        // EDITAR USUÁRIO
-        // ===============================
+        pesquisarUsuario();
 
-        function editarUsuario(indice) {
+    } catch (erro) {
 
-            const usuarios =
-                JSON.parse(localStorage.getItem("usuarios")) || [];
+        console.error(erro);
+
+        tabela.innerHTML = `
+            <tr>
+                <td colspan="6">
+                    Não foi possível carregar os usuários.
+                    Verifique o servidor.
+                </td>
+            </tr>
+        `;
+
+    }
+
+}
 
 
-            const usuario =
-                usuarios[indice];
+// =====================================
+// MOSTRAR USUÁRIOS
+// =====================================
+
+function mostrarUsuarios(usuarios) {
+
+    const tabela =
+        document.getElementById("tabelaUsuarios");
+
+    tabela.innerHTML = "";
+
+    if (usuarios.length === 0) {
+
+        tabela.innerHTML = `
+            <tr>
+                <td colspan="6">
+                    Nenhum usuário cadastrado.
+                </td>
+            </tr>
+        `;
+
+        return;
+
+    }
+
+    usuarios.forEach(function(usuario) {
+
+        const linha = document.createElement("tr");
+
+        // NOME
+
+        const colunaNome = document.createElement("td");
+        colunaNome.textContent = usuario.nome;
+
+        // EMAIL
+
+        const colunaEmail = document.createElement("td");
+        colunaEmail.textContent = usuario.email;
+
+        // PERFIL
+
+        const colunaPerfil = document.createElement("td");
+        colunaPerfil.textContent = "Não informado";
+
+        // ESCOLA
+
+        const colunaEscola = document.createElement("td");
+        colunaEscola.textContent = "Não informado";
+
+        // STATUS
+
+        const colunaStatus = document.createElement("td");
+
+        const status = usuario.status || "Ativo";
+
+        const etiqueta = document.createElement("span");
+
+        etiqueta.className =
+            status === "Ativo"
+                ? "status ativo"
+                : "status inativo";
+
+        etiqueta.textContent = status;
+
+        colunaStatus.appendChild(etiqueta);
+
+        // AÇÕES
+
+        const colunaAcoes = document.createElement("td");
+
+        colunaAcoes.style.whiteSpace = "nowrap";
+
+        // BOTÃO EDITAR
+
+        const botaoEditar = document.createElement("button");
+
+        botaoEditar.type = "button";
+        botaoEditar.className = "action-button";
+        botaoEditar.textContent = "Editar";
+
+        botaoEditar.addEventListener("click", function() {
+            editarUsuario(usuario.id);
+        });
+
+        // BOTÃO ATIVAR / DESATIVAR
+
+        const botaoStatus = document.createElement("button");
+
+        botaoStatus.type = "button";
+        botaoStatus.className = "action-button";
+
+        botaoStatus.textContent =
+            status === "Ativo" ? "Desativar" : "Ativar";
+
+        botaoStatus.addEventListener("click", function() {
+            alterarStatus(usuario.id, status);
+        });
+
+        // BOTÃO EXCLUIR
+
+        const botaoExcluir = document.createElement("button");
+
+        botaoExcluir.type = "button";
+        botaoExcluir.className = "action-button";
+        botaoExcluir.textContent = "Excluir";
+
+        botaoExcluir.addEventListener("click", function() {
+            excluirUsuario(usuario.id);
+        });
+
+        colunaAcoes.appendChild(botaoEditar);
+        colunaAcoes.appendChild(botaoStatus);
+        colunaAcoes.appendChild(botaoExcluir);
+
+        linha.appendChild(colunaNome);
+        linha.appendChild(colunaEmail);
+        linha.appendChild(colunaPerfil);
+        linha.appendChild(colunaEscola);
+        linha.appendChild(colunaStatus);
+        linha.appendChild(colunaAcoes);
+
+        tabela.appendChild(linha);
+
+    });
+
+}
 
 
-            const novoNome =
-                prompt(
-                    "Digite o novo nome:",
-                    usuario.nome
-                );
+// =====================================
+// PESQUISAR USUÁRIOS
+// =====================================
+
+function pesquisarUsuario() {
+
+    const pesquisa =
+        document.getElementById("pesquisa")
+            .value.toLowerCase().trim();
+
+    const filtrados = listaUsuarios.filter(function(usuario) {
+
+        return (
+            (usuario.nome || "")
+                .toLowerCase().includes(pesquisa)
+
+            ||
+
+            (usuario.email || "")
+                .toLowerCase().includes(pesquisa)
+        );
+
+    });
+
+    mostrarUsuarios(filtrados);
+
+}
 
 
-            if (novoNome === null) {
+// =====================================
+// EDITAR USUÁRIO
+// =====================================
 
-                return;
+async function editarUsuario(id) {
 
+    const usuario = listaUsuarios.find(function(item) {
+        return item.id === id;
+    });
+
+    if (!usuario) return;
+
+    const novoNome = prompt(
+        "Digite o novo nome:",
+        usuario.nome
+    );
+
+    if (novoNome === null) return;
+
+    if (novoNome.trim() === "") {
+        alert("O nome não pode ficar vazio.");
+        return;
+    }
+
+    const novoEmail = prompt(
+        "Digite o novo e-mail:",
+        usuario.email
+    );
+
+    if (novoEmail === null) return;
+
+    if (novoEmail.trim() === "") {
+        alert("O e-mail não pode ficar vazio.");
+        return;
+    }
+
+    try {
+
+        const resposta = await fetch(
+            `/api/usuarios/${id}`,
+            {
+                method: "PUT",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    nome: novoNome.trim(),
+                    email: novoEmail.trim()
+                })
             }
+        );
 
+        const dados = await resposta.json();
 
-            if (novoNome.trim() === "") {
-
-                alert("O nome não pode ficar vazio.");
-
-                return;
-
-            }
-
-
-            usuario.nome =
-                novoNome.trim();
-
-
-            usuarios[indice] =
-                usuario;
-
-
-            localStorage.setItem(
-                "usuarios",
-                JSON.stringify(usuarios)
-            );
-
-
-            alert("Usuário atualizado com sucesso!");
-
-
-            carregarUsuarios();
-
+        if (!resposta.ok) {
+            throw new Error(dados.mensagem);
         }
 
+        alert("Usuário atualizado com sucesso!");
 
-        // ===============================
-        // EXCLUIR USUÁRIO
-        // ===============================
+        await carregarUsuarios();
 
-        function excluirUsuario(indice) {
+    } catch (erro) {
 
-            const usuarios =
-                JSON.parse(localStorage.getItem("usuarios")) || [];
+        alert(erro.message || "Erro ao editar usuário.");
 
+    }
 
-            const usuario =
-                usuarios[indice];
+}
 
 
-            const confirmar =
-                confirm(
-                    "Deseja realmente excluir o usuário " +
-                    usuario.nome +
-                    "?"
-                );
+// =====================================
+// ATIVAR / DESATIVAR USUÁRIO
+// =====================================
 
+async function alterarStatus(id, statusAtual) {
 
-            if (!confirmar) {
+    const novoStatus =
+        statusAtual === "Ativo" ? "Inativo" : "Ativo";
 
-                return;
+    const confirmar = confirm(
+        `Deseja realmente deixar este usuário ${novoStatus.toLowerCase()}?`
+    );
 
+    if (!confirmar) return;
+
+    try {
+
+        const resposta = await fetch(
+            `/api/usuarios/${id}/status`,
+            {
+                method: "PATCH",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    status: novoStatus
+                })
             }
+        );
 
+        const dados = await resposta.json();
 
-            usuarios.splice(indice, 1);
-
-
-            localStorage.setItem(
-                "usuarios",
-                JSON.stringify(usuarios)
-            );
-
-
-            alert("Usuário excluído com sucesso!");
-
-
-            carregarUsuarios();
-
+        if (!resposta.ok) {
+            throw new Error(dados.mensagem);
         }
 
+        alert(dados.mensagem);
 
-        // ===============================
-        // CARREGAR PÁGINA
-        // ===============================
+        await carregarUsuarios();
 
-        carregarUsuarios();
+    } catch (erro) {
 
-    </script>
+        alert(erro.message || "Erro ao alterar status.");
+
+    }
+
+}
 
 
-    <script src="script.js"></script>
+// =====================================
+// EXCLUIR USUÁRIO
+// =====================================
+
+async function excluirUsuario(id) {
+
+    const usuario = listaUsuarios.find(function(item) {
+        return item.id === id;
+    });
+
+    if (!usuario) return;
+
+    const confirmar = confirm(
+        "Deseja realmente excluir o usuário " +
+        usuario.nome + "?"
+    );
+
+    if (!confirmar) return;
+
+    try {
+
+        const resposta = await fetch(
+            `/api/usuarios/${id}`,
+            {
+                method: "DELETE"
+            }
+        );
+
+        const dados = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(dados.mensagem);
+        }
+
+        alert("Usuário excluído com sucesso!");
+
+        await carregarUsuarios();
+
+    } catch (erro) {
+
+        alert(erro.message || "Erro ao excluir usuário.");
+
+    }
+
+}
+
+
+// =====================================
+// INICIAR PÁGINA
+// =====================================
+
+carregarUsuarios();
+
+</script>
 
 </body>
-
 </html>

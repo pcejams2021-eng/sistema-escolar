@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 
@@ -12,291 +13,436 @@
 
 <body>
 
-    <div class="dashboard">
+<div class="dashboard">
 
-        <!-- MENU LATERAL -->
-        <aside class="sidebar">
+    <aside class="sidebar">
 
-            <div class="sidebar-logo">
+        <div class="sidebar-logo">
+            <div class="logo-icon">SE</div>
+            <h2>Sistema Escolar</h2>
+            <p>Gestão de Usuários</p>
+        </div>
 
-                <div class="logo-icon">SE</div>
+        <nav class="menu">
 
-                <h2>Sistema Escolar</h2>
+            <a href="dashboard.html">🏠 Início</a>
 
-                <p>Gestão de Usuários</p>
+            <a href="usuarios.html" class="active">
+                👥 Usuários
+            </a>
+
+            <a href="escolas.html">🏫 Escolas</a>
+
+            <a href="relatorios.html">📊 Relatórios</a>
+
+            <a href="configuracoes.html">⚙️ Configurações</a>
+
+        </nav>
+
+        <button class="logout" onclick="sair()">
+            Sair
+        </button>
+
+    </aside>
+
+
+    <main class="content">
+
+        <header class="topbar">
+
+            <div>
+                <h1>Novo Usuário</h1>
+                <p>Cadastre um novo usuário no sistema</p>
+            </div>
+
+            <div class="user">
+                👤 Administrador
+            </div>
+
+        </header>
+
+
+        <section class="form-panel">
+
+            <div class="form-title">
+
+                <h2>Dados do Usuário</h2>
+
+                <p>Preencha as informações abaixo.</p>
 
             </div>
 
-            <nav class="menu">
 
-                <a href="dashboard.html">
-                    🏠 Início
-                </a>
+            <form id="cadastroForm">
 
-                <a href="usuarios.html" class="active">
-                    👥 Usuários
-                </a>
+                <div class="form-group">
 
-                <a href="#">
-                    🏫 Escolas
-                </a>
+                    <label for="nome">Nome completo</label>
 
-                <a href="#">
-                    📊 Relatórios
-                </a>
-
-                <a href="#">
-                    ⚙️ Configurações
-                </a>
-
-            </nav>
-
-            <button class="logout" onclick="sair()">
-                Sair
-            </button>
-
-        </aside>
-
-
-        <!-- CONTEÚDO -->
-        <main class="content">
-
-            <header class="topbar">
-
-                <div>
-
-                    <h1>Novo Usuário</h1>
-
-                    <p>
-                        Cadastre um novo usuário no sistema
-                    </p>
-
-                </div>
-
-                <div class="user">
-                    👤 Administrador
-                </div>
-
-            </header>
-
-
-            <!-- FORMULÁRIO -->
-            <section class="form-panel">
-
-                <div class="form-title">
-
-                    <h2>Dados do Usuário</h2>
-
-                    <p>
-                        Preencha as informações abaixo.
-                    </p>
+                    <input
+                        type="text"
+                        id="nome"
+                        placeholder="Digite o nome completo"
+                        required
+                    >
 
                 </div>
 
 
-                <form id="cadastroForm">
+                <div class="form-group">
 
+                    <label for="emailUsuario">E-mail</label>
 
-                    <!-- NOME -->
-                    <div class="form-group">
+                    <input
+                        type="email"
+                        id="emailUsuario"
+                        placeholder="Digite o e-mail"
+                        required
+                    >
 
-                        <label for="nome">
-                            Nome completo
-                        </label>
+                </div>
 
-                        <input
-                            type="text"
-                            id="nome"
-                            placeholder="Digite o nome completo"
-                            required
-                        >
 
-                    </div>
+                <div class="form-group">
 
+                    <label for="cpf">CPF</label>
 
-                    <!-- EMAIL -->
-                    <div class="form-group">
+                    <input
+                        type="text"
+                        id="cpf"
+                        placeholder="Digite o CPF"
+                        maxlength="14"
+                        required
+                    >
 
-                        <label for="emailUsuario">
-                            E-mail
-                        </label>
+                </div>
 
-                        <input
-                            type="email"
-                            id="emailUsuario"
-                            placeholder="Digite o e-mail"
-                            required
-                        >
 
-                    </div>
+                <div class="form-group">
 
+                    <label for="telefone">Telefone</label>
 
-                    <!-- CPF -->
-                    <div class="form-group">
+                    <input
+                        type="tel"
+                        id="telefone"
+                        placeholder="Digite o telefone"
+                        required
+                    >
 
-                        <label for="cpf">
-                            CPF
-                        </label>
+                </div>
 
-                        <input
-                            type="text"
-                            id="cpf"
-                            placeholder="Digite o CPF"
-                            required
-                        >
 
-                    </div>
+                <div class="form-group">
 
+                    <label for="perfil">Perfil</label>
 
-                    <!-- TELEFONE -->
-                    <div class="form-group">
+                    <select id="perfil" required>
 
-                        <label for="telefone">
-                            Telefone
-                        </label>
+                        <option value="">
+                            Selecione um perfil
+                        </option>
 
-                        <input
-                            type="tel"
-                            id="telefone"
-                            placeholder="Digite o telefone"
-                            required
-                        >
+                        <option value="administrador">
+                            Administrador
+                        </option>
 
-                    </div>
+                        <option value="diretor">
+                            Diretor
+                        </option>
 
+                        <option value="professor">
+                            Professor
+                        </option>
 
-                    <!-- PERFIL -->
-                    <div class="form-group">
+                        <option value="secretario">
+                            Secretário
+                        </option>
 
-                        <label for="perfil">
-                            Perfil
-                        </label>
+                    </select>
 
-                        <select id="perfil" required>
+                </div>
 
-                            <option value="">
-                                Selecione um perfil
-                            </option>
 
-                            <option value="administrador">
-                                Administrador
-                            </option>
+                <div class="form-group">
 
-                            <option value="diretor">
-                                Diretor
-                            </option>
+                    <label for="escola">Escola</label>
 
-                            <option value="professor">
-                                Professor
-                            </option>
+                    <select id="escola" required>
 
-                            <option value="secretario">
-                                Secretário
-                            </option>
+                        <option value="">
+                            Carregando escolas...
+                        </option>
 
-                        </select>
+                    </select>
 
-                    </div>
+                </div>
 
 
-                    <!-- ESCOLA -->
-                    <div class="form-group">
+                <div class="form-group">
 
-                        <label for="escola">
-                            Escola
-                        </label>
+                    <label for="senhaUsuario">Senha</label>
 
-                        <select id="escola" required>
+                    <input
+                        type="password"
+                        id="senhaUsuario"
+                        placeholder="Digite a senha"
+                        required
+                    >
 
-                            <option value="">
-                                Selecione uma escola
-                            </option>
+                </div>
 
-                            <option value="escola1">
-                                Escola Municipal Central
-                            </option>
 
-                            <option value="escola2">
-                                Escola Municipal São José
-                            </option>
+                <div class="form-group">
 
-                            <option value="escola3">
-                                Escola Municipal Nossa Senhora
-                            </option>
+                    <label for="confirmarSenha">
+                        Confirmar senha
+                    </label>
 
-                        </select>
+                    <input
+                        type="password"
+                        id="confirmarSenha"
+                        placeholder="Confirme a senha"
+                        required
+                    >
 
-                    </div>
+                </div>
 
 
-                    <!-- SENHA -->
-                    <div class="form-group">
+                <div class="form-actions">
 
-                        <label for="senhaUsuario">
-                            Senha
-                        </label>
+                    <button
+                        type="button"
+                        class="cancel-button"
+                        onclick="voltarUsuarios()">
 
-                        <input
-                            type="password"
-                            id="senhaUsuario"
-                            placeholder="Digite a senha"
-                            required
-                        >
+                        Cancelar
 
-                    </div>
+                    </button>
 
 
-                    <!-- CONFIRMAR SENHA -->
-                    <div class="form-group">
+                    <button
+                        type="submit"
+                        class="save-button">
 
-                        <label for="confirmarSenha">
-                            Confirmar senha
-                        </label>
+                        Salvar Usuário
 
-                        <input
-                            type="password"
-                            id="confirmarSenha"
-                            placeholder="Confirme a senha"
-                            required
-                        >
+                    </button>
 
-                    </div>
+                </div>
 
+            </form>
 
-                    <!-- BOTÕES -->
-                    <div class="form-actions">
+        </section>
 
-                        <button
-                            type="button"
-                            class="cancel-button"
-                            onclick="voltarUsuarios()">
+    </main>
 
-                            Cancelar
+</div>
 
-                        </button>
 
+<script src="script.js"></script>
 
-                        <button
-                            type="submit"
-                            class="save-button">
+<script>
 
-                            Salvar Usuário
+// =====================================
+// CARREGAR ESCOLAS DO BANCO
+// =====================================
 
-                        </button>
+async function carregarEscolas() {
 
-                    </div>
+    const campoEscola =
+        document.getElementById("escola");
 
-                </form>
+    try {
 
-            </section>
+        const resposta =
+            await fetch("/api/escolas");
 
-        </main>
+        if (!resposta.ok) {
+            throw new Error("Erro ao carregar escolas.");
+        }
 
-    </div>
+        const escolas = await resposta.json();
 
+        campoEscola.innerHTML = `
+            <option value="">
+                Selecione uma escola
+            </option>
+        `;
 
-    <script src="script.js"></script>
+        escolas.forEach(function(escola) {
+
+            const opcao =
+                document.createElement("option");
+
+            opcao.value = escola.nome;
+            opcao.textContent = escola.nome;
+
+            campoEscola.appendChild(opcao);
+
+        });
+
+        if (escolas.length === 0) {
+
+            campoEscola.innerHTML = `
+                <option value="">
+                    Nenhuma escola cadastrada
+                </option>
+            `;
+
+        }
+
+    } catch (erro) {
+
+        console.error(erro);
+
+        campoEscola.innerHTML = `
+            <option value="">
+                Erro ao carregar escolas
+            </option>
+        `;
+
+        alert(
+            "Não foi possível carregar as escolas. " +
+            "Verifique se o servidor está funcionando."
+        );
+
+    }
+
+}
+
+
+// =====================================
+// CADASTRAR USUÁRIO
+// =====================================
+
+document.getElementById("cadastroForm")
+.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const nome =
+        document.getElementById("nome").value.trim();
+
+    const email =
+        document.getElementById("emailUsuario").value.trim();
+
+    const cpf =
+        document.getElementById("cpf").value.trim();
+
+    const telefone =
+        document.getElementById("telefone").value.trim();
+
+    const perfil =
+        document.getElementById("perfil").value;
+
+    const escola =
+        document.getElementById("escola").value;
+
+    const senha =
+        document.getElementById("senhaUsuario").value;
+
+    const confirmarSenha =
+        document.getElementById("confirmarSenha").value;
+
+
+    if (
+        !nome ||
+        !email ||
+        !cpf ||
+        !telefone ||
+        !perfil ||
+        !escola ||
+        !senha
+    ) {
+
+        alert("Preencha todos os campos.");
+
+        return;
+
+    }
+
+
+    if (senha !== confirmarSenha) {
+
+        alert("As senhas não são iguais.");
+
+        return;
+
+    }
+
+
+    const usuario = {
+
+        nome: nome,
+        email: email,
+        cpf: cpf,
+        telefone: telefone,
+        perfil: perfil,
+        escola: escola,
+        senha: senha
+
+    };
+
+
+    try {
+
+        const resposta = await fetch(
+            "/api/usuarios",
+            {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(usuario)
+
+            }
+        );
+
+
+        const dados = await resposta.json();
+
+
+        if (!resposta.ok) {
+
+            alert(
+                dados.mensagem ||
+                "Não foi possível cadastrar o usuário."
+            );
+
+            return;
+
+        }
+
+
+        alert("Usuário cadastrado com sucesso!");
+
+
+        window.location.href = "usuarios.html";
+
+
+    } catch (erro) {
+
+        console.error(erro);
+
+        alert(
+            "Não foi possível conectar com o servidor."
+        );
+
+    }
+
+});
+
+
+// =====================================
+// INICIAR
+// =====================================
+
+carregarEscolas();
+
+</script>
 
 </body>
-
 </html>

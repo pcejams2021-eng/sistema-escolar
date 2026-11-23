@@ -1,0 +1,120 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acesso do Aluno - Sistema Escolar</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="login-container">
+
+    <div class="login-box">
+
+        <div class="logo-icon">SE</div>
+
+        <h1>Sistema Escolar</h1>
+        <p>Acesso exclusivo do aluno</p>
+
+        <form id="loginAlunoForm">
+
+            <div class="form-group">
+                <label for="matricula">Número da Matrícula</label>
+                <input
+                    type="text"
+                    id="matricula"
+                    placeholder="Digite sua matrícula"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="senha">Senha</label>
+                <input
+                    type="password"
+                    id="senha"
+                    placeholder="Digite sua senha"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="save-button">
+                Entrar
+            </button>
+
+        </form>
+
+        <p id="mensagem"></p>
+
+        <p>
+            <a href="index.html">Voltar ao início</a>
+        </p>
+
+    </div>
+
+</div>
+
+<script>
+document.getElementById("loginAlunoForm")
+.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const matricula =
+        document.getElementById("matricula").value.trim();
+
+    const senha =
+        document.getElementById("senha").value;
+
+    const mensagem =
+        document.getElementById("mensagem");
+
+    try {
+
+        mensagem.textContent = "Verificando acesso...";
+
+        const resposta = await fetch("/api/alunos/login", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                matricula,
+                senha
+            })
+
+        });
+
+        const resultado = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(
+                resultado.mensagem || "Não foi possível entrar."
+            );
+        }
+
+        sessionStorage.setItem(
+            "alunoLogado",
+            JSON.stringify(resultado.aluno)
+        );
+
+        window.location.href = "area-aluno.html";
+
+    } catch (erro) {
+
+        mensagem.textContent = erro.message;
+        mensagem.style.color = "red";
+
+    }
+
+});
+</script>
+
+</body>
+</html>

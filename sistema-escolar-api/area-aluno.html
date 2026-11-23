@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Área do Aluno - Sistema Escolar</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <aside class="sidebar">
+
+        <div class="sidebar-logo">
+            <div class="logo-icon">SE</div>
+            <h2>Sistema Escolar</h2>
+            <p>Área do Aluno</p>
+        </div>
+
+        <nav class="menu">
+            <a href="area-aluno.html" class="active">🏠 Início</a>
+            <a href="#dados">👤 Meus Dados</a>
+            <a href="#matricula">🎓 Minha Matrícula</a>
+            <a href="#notas">📊 Minhas Notas</a>
+            <a href="#frequencia">📅 Frequência</a>
+        </nav>
+
+        <button class="logout" onclick="sairAluno()">
+            Sair
+        </button>
+
+    </aside>
+
+    <main class="content">
+
+        <header class="topbar">
+            <h1>Área do Aluno</h1>
+            <div class="user">🎓 Aluno</div>
+        </header>
+
+        <section class="page-header">
+            <div>
+                <h2 id="boasVindas">Bem-vindo!</h2>
+                <p>Consulte suas informações escolares.</p>
+            </div>
+        </section>
+
+        <section class="panel" id="dados">
+            <h2>👤 Meus Dados</h2>
+            <p><strong>Nome:</strong> <span id="nomeAluno">-</span></p>
+            <p><strong>CPF:</strong> <span id="cpfAluno">-</span></p>
+            <p><strong>Telefone:</strong> <span id="telefoneAluno">-</span></p>
+        </section>
+
+        <section class="panel" id="matricula">
+            <h2>🎓 Minha Matrícula</h2>
+            <p><strong>Número:</strong> <span id="numeroMatricula">-</span></p>
+            <p><strong>Escola:</strong> <span id="escolaAluno">-</span></p>
+            <p><strong>Turma:</strong> <span id="turmaAluno">-</span></p>
+            <p><strong>Ano letivo:</strong> <span id="anoAluno">-</span></p>
+        </section>
+
+        <section class="panel" id="notas">
+            <h2>📊 Minhas Notas</h2>
+            <p>As notas estarão disponíveis nesta seção.</p>
+        </section>
+
+        <section class="panel" id="frequencia">
+            <h2>📅 Minha Frequência</h2>
+            <p>As informações de frequência estarão disponíveis nesta seção.</p>
+        </section>
+
+    </main>
+
+</div>
+
+<script>
+
+function sairAluno() {
+    sessionStorage.removeItem("alunoLogado");
+    window.location.href = "acesso-aluno.html";
+}
+
+async function carregarAreaAluno() {
+
+    const dados = sessionStorage.getItem("alunoLogado");
+
+    if (!dados) {
+        window.location.href = "acesso-aluno.html";
+        return;
+    }
+
+    const aluno = JSON.parse(dados);
+
+    document.getElementById("boasVindas").textContent =
+        "Bem-vindo, " + (aluno.nome || "Aluno") + "!";
+
+    document.getElementById("nomeAluno").textContent =
+        aluno.nome || "-";
+
+    document.getElementById("cpfAluno").textContent =
+        aluno.cpf || "-";
+
+    document.getElementById("telefoneAluno").textContent =
+        aluno.telefone || "-";
+
+    document.getElementById("numeroMatricula").textContent =
+        aluno.matricula || "-";
+
+    document.getElementById("escolaAluno").textContent =
+        aluno.escola || aluno.nome_escola || "-";
+
+    document.getElementById("turmaAluno").textContent =
+        aluno.turma || "-";
+
+    document.getElementById("anoAluno").textContent =
+        aluno.ano_letivo || "-";
+}
+
+carregarAreaAluno();
+
+</script>
+
+</body>
+</html>

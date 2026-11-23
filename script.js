@@ -134,6 +134,7 @@ function pesquisarUsuario() {
 }
 
 
+
 // ===============================
 // CADASTRO DE USUÁRIO
 // ===============================
@@ -143,152 +144,72 @@ const cadastroForm =
 
 if (cadastroForm) {
 
-    cadastroForm.addEventListener(
-        "submit",
-        async function(event) {
+    cadastroForm.addEventListener("submit", async function(event) {
 
-            event.preventDefault();
+        event.preventDefault();
 
-            const nome =
-                document.getElementById("nome").value.trim();
+        const nome = document.getElementById("nome").value.trim();
+        const email = document.getElementById("emailUsuario").value.trim();
+        const cpf = document.getElementById("cpf").value.trim();
+        const telefone = document.getElementById("telefone").value.trim();
+        const perfil = document.getElementById("perfil").value;
+        const escola = document.getElementById("escola").value;
+        const senha = document.getElementById("senhaUsuario").value;
+        const confirmarSenha = document.getElementById("confirmarSenha").value;
 
-            const email =
-                document.getElementById("emailUsuario").value.trim();
+        if (!nome || !email || !cpf || !telefone ||
+            !perfil || !escola || !senha) {
 
-            const cpf =
-                document.getElementById("cpf").value.trim();
+            alert("Preencha todos os campos.");
+            return;
+        }
 
-            const telefone =
-                document.getElementById("telefone").value.trim();
+        if (senha !== confirmarSenha) {
+            alert("As senhas não são iguais.");
+            return;
+        }
 
-            const perfil =
-                document.getElementById("perfil").value;
+        try {
 
-            const escola =
-                document.getElementById("escola").value;
-
-            const senha =
-                document.getElementById("senhaUsuario").value;
-
-            const confirmarSenha =
-                document.getElementById("confirmarSenha").value;
-
-
-            if (senha !== confirmarSenha) {
-
-                alert("As senhas não são iguais.");
-                return;
-
-            }
-
-
-            if (!nome || !email || !senha) {
-
-                alert(
-                    "Nome, e-mail e senha são obrigatórios."
-                );
-
-                return;
-
-            }
-
-
-            try {
-
-                const resposta = await fetch(
-                    `${API}/api/usuarios`,
-                    {
-
-                        method: "POST",
-
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-
-                        body: JSON.stringify({
-
-                            nome: nome,
-                            email: email,
-                            senha: senha
-
-                        })
-
-                    }
-                );
-
-
-                const dados =
-                    await resposta.json();
-
-
-                if (!resposta.ok) {
-
-                    alert(
-                        dados.mensagem ||
-                        "Não foi possível cadastrar o usuário."
-                    );
-
-                    return;
-
+            const resposta = await fetch(
+                `${API}/api/usuarios`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        nome,
+                        email,
+                        cpf,
+                        telefone,
+                        perfil,
+                        escola,
+                        senha
+                    })
                 }
+            );
 
+            const dados = await resposta.json();
 
-                const usuario = {
-
-                    id: dados.id,
-
-                    nome: nome,
-
-                    email: email,
-
-                    cpf: cpf,
-
-                    telefone: telefone,
-
-                    perfil: perfil,
-
-                    escola: escola
-
-                };
-
-
-                let usuarios =
-                    JSON.parse(
-                        localStorage.getItem("usuarios")
-                    ) || [];
-
-
-                usuarios.push(usuario);
-
-
-                localStorage.setItem(
-                    "usuarios",
-                    JSON.stringify(usuarios)
-                );
-
-
-                alert(
-                    dados.mensagem ||
-                    "Usuário cadastrado com sucesso!"
-                );
-
-
-                window.location.href =
-                    "usuarios.html";
-
-
-            } catch (erro) {
-
-                console.error(erro);
-
-                alert(
-                    "Não foi possível conectar com a API."
-                );
-
+            if (!resposta.ok) {
+                alert(dados.mensagem || "Erro ao cadastrar usuário.");
+                return;
             }
+
+            alert("Usuário cadastrado com sucesso!");
+
+            window.location.href = "usuarios.html";
+
+        } catch (erro) {
+
+            console.error(erro);
+
+            alert("Não foi possível conectar com o servidor.");
 
         }
-    );
+
+    });
 
 }
 

@@ -170,198 +170,205 @@
         // CARREGAR ESCOLAS
         // ===============================
 
-        function carregarEscolas() {
+       
+async function carregarEscolas() {
 
-            const tabela =
-                document.getElementById("tabelaEscolas");
+    const tabela = document.getElementById("tabelaEscolas");
 
-            const escolas =
-                JSON.parse(localStorage.getItem("escolas")) || [];
+    tabela.innerHTML = `
+        <tr>
+            <td colspan="7">Carregando escolas...</td>
+        </tr>
+    `;
 
+    try {
 
-            tabela.innerHTML = "";
+        const resposta = await fetch("/api/escolas");
 
+        if (!resposta.ok) {
+            throw new Error("Erro ao carregar escolas.");
+        }
 
-            if (escolas.length === 0) {
+        const escolas = await resposta.json();
 
-                tabela.innerHTML = `
-                    <tr>
-                        <td colspan="6">
-                            Nenhuma escola cadastrada.
-                        </td>
-                    </tr>
-                `;
+        tabela.innerHTML = "";
 
-                return;
-            }
+        if (escolas.length === 0) {
+            tabela.innerHTML = `
+                <tr>
+                    <td colspan="7">Nenhuma escola cadastrada.</td>
+                </tr>
+            `;
+            return;
+        }
 
+        escolas.forEach(function(escola) {
 
-            escolas.forEach(function(escola, indice) {
+            const linha = document.createElement("tr");
 
-                const linha =
-                    document.createElement("tr");
+            const campos = [
+                escola.nome,
+                escola.codigo,
+                escola.endereco,
+                escola.telefone,
+                escola.diretor,
+                escola.status
+            ];
 
-
-                linha.innerHTML = `
-
-                    <td>
-                        ${escola.nome}
-                    </td>
-
-                    <td>
-                        ${escola.codigo}
-                    </td>
-
-                    <td>
-                        ${escola.diretor}
-                    </td>
-
-                    <td>
-                        ${escola.telefone}
-                    </td>
-
-                    <td>
-
-                        <span class="status ativo">
-                            ${escola.status}
-                        </span>
-
-                    </td>
-
-                    <td>
-
-                        <button
-                            class="action-button"
-                            onclick="editarEscola(${indice})">
-
-                            Editar
-
-                        </button>
-
-
-                        <button
-                            class="action-button"
-                            onclick="excluirEscola(${indice})">
-
-                            Excluir
-
-                        </button>
-
-                    </td>
-
-                `;
-
-
-                tabela.appendChild(linha);
-
+            campos.forEach(function(valor) {
+                const coluna = document.createElement("td");
+                coluna.textContent = valor || "Não informado";
+                linha.appendChild(coluna);
             });
 
+            const colunaAcoes = document.createElement("td");
+
+            const botaoEditar = document.createElement("button");
+            botaoEditar.className = "action-button";
+            botaoEditar.textContent = "Editar";
+            botaoEditar.onclick = function() {
+                editarEscola(escola.id);
+            };
+
+            const botaoExcluir = document.createElement("button");
+            botaoExcluir.className = "action-button";
+            botaoExcluir.textContent = "Excluir";
+            botaoExcluir.onclick = function() {
+                excluirEscola(escola.id);
+            };
+
+            colunaAcoes.appendChild(botaoEditar);
+            colunaAcoes.appendChild(botaoExcluir);
+
+            linha.appendChild(colunaAcoes);
+            tabela.appendChild(linha);
+
+        });
+
+    } catch (erro) {
+
+        console.error(erro);
+
+        tabela.innerHTML = `
+            <tr>
+                <td colspan="7">
+                    Erro ao carregar escolas.
+                </td>
+            </tr>
+        `;
+    }
+}
+
+
+        
+// ===============================
+// EDITAR ESCOLA
+// ===============================
+
+async function editarEscola(id) {
+
+    const novoNome = prompt("Digite o novo nome da escola:");
+
+    if (novoNome === null) return;
+
+    if (novoNome.trim() === "") {
+        alert("O nome não pode ficar vazio.");
+        return;
+    }
+
+    const novoCodigo = prompt("Digite o código da escola:");
+    if (novoCodigo === null) return;
+
+    const novoEndereco = prompt("Digite o endereço da escola:");
+    if (novoEndereco === null) return;
+
+    const novoTelefone = prompt("Digite o telefone da escola:");
+    if (novoTelefone === null) return;
+
+    const novoDiretor = prompt("Digite o nome do diretor:");
+    if (novoDiretor === null) return;
+
+    const novoStatus = prompt("Digite o status: ativa ou inativa");
+
+    if (novoStatus === null) return;
+
+    const dados = {
+        nome: novoNome.trim(),
+        codigo: novoCodigo.trim(),
+        endereco: novoEndereco.trim(),
+        telefone: novoTelefone.trim(),
+        diretor: novoDiretor.trim(),
+        status: novoStatus.trim().toLowerCase()
+    };
+
+    try {
+
+        const resposta = await fetch(`/api/escolas/${id}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(dados)
+        });
+
+        const resultado = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(resultado.mensagem);
         }
 
+        alert("Escola atualizada com sucesso!");
 
-        // ===============================
-        // EDITAR ESCOLA
-        // ===============================
+        carregarEscolas();
 
-        function editarEscola(indice) {
+    } catch (erro) {
 
-            const escolas =
-                JSON.parse(localStorage.getItem("escolas")) || [];
+        alert(erro.message || "Erro ao editar escola.");
 
-
-            const escola =
-                escolas[indice];
+    }
+}
 
 
-            const novoNome =
-                prompt(
-                    "Digite o novo nome da escola:",
-                    escola.nome
-                );
+       
+// ===============================
+// EXCLUIR ESCOLA
+// ===============================
 
+async function excluirEscola(id) {
 
-            if (novoNome === null) {
+    const confirmar = confirm(
+        "Deseja realmente excluir esta escola?"
+    );
 
-                return;
+    if (!confirmar) return;
 
+    try {
+
+        const resposta = await fetch(
+            `/api/escolas/${id}`,
+            {
+                method: "DELETE"
             }
+        );
 
+        const dados = await resposta.json();
 
-            if (novoNome.trim() === "") {
-
-                alert("O nome da escola não pode ficar vazio.");
-
-                return;
-
-            }
-
-
-            escola.nome =
-                novoNome.trim();
-
-
-            escolas[indice] =
-                escola;
-
-
-            localStorage.setItem(
-                "escolas",
-                JSON.stringify(escolas)
-            );
-
-
-            alert("Escola atualizada com sucesso!");
-
-
-            carregarEscolas();
-
+        if (!resposta.ok) {
+            throw new Error(dados.mensagem);
         }
 
+        alert("Escola excluída com sucesso!");
 
-        // ===============================
-        // EXCLUIR ESCOLA
-        // ===============================
+        carregarEscolas();
 
-        function excluirEscola(indice) {
+    } catch (erro) {
 
-            const escolas =
-                JSON.parse(localStorage.getItem("escolas")) || [];
+        console.error(erro);
 
+        alert(erro.message || "Erro ao excluir escola.");
 
-            const escola =
-                escolas[indice];
-
-
-            const confirmar =
-                confirm(
-                    "Deseja realmente excluir a escola " +
-                    escola.nome +
-                    "?"
-                );
-
-
-            if (!confirmar) {
-
-                return;
-
-            }
-
-
-            escolas.splice(indice, 1);
-
-
-            localStorage.setItem(
-                "escolas",
-                JSON.stringify(escolas)
-            );
-
-
-            alert("Escola excluída com sucesso!");
-
-
-            carregarEscolas();
-
-        }
+    }
+}
 
 
         // ===============================

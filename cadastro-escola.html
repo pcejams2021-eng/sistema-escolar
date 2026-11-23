@@ -178,7 +178,78 @@
     </div>
 
 
-    <script src="script.js"></script>
+    
+<script src="script.js"></script>
+
+<script>
+
+// =====================================
+// CADASTRAR ESCOLA
+// =====================================
+
+document.getElementById("cadastroEscolaForm")
+.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const nome = document.getElementById("nomeEscola").value.trim();
+    const codigo = document.getElementById("codigoEscola").value.trim();
+    const endereco = document.getElementById("enderecoEscola").value.trim();
+    const telefone = document.getElementById("telefoneEscola").value.trim();
+    const diretor = document.getElementById("diretorEscola").value.trim();
+    const status = document.getElementById("statusEscola").value;
+
+    if (!nome || !codigo || !endereco ||
+        !telefone || !diretor || !status) {
+
+        alert("Preencha todos os campos da escola.");
+        return;
+    }
+
+    try {
+
+        const resposta = await fetch("/api/escolas", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                nome,
+                codigo,
+                endereco,
+                telefone,
+                diretor,
+                status
+            })
+
+        });
+
+        const dados = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(dados.mensagem);
+        }
+
+        alert("Escola cadastrada com sucesso!");
+
+        document.getElementById("cadastroEscolaForm").reset();
+
+        window.location.href = "escolas.html";
+
+    } catch (erro) {
+
+        console.error(erro);
+
+        alert(erro.message || "Erro ao cadastrar escola.");
+
+    }
+
+});
+
+</script>
 
 </body>
 

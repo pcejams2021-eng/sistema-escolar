@@ -1,22 +1,18 @@
-<!DOCTYPE html>
 
+<!DOCTYPE html>
 <html lang="pt-BR">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-```
-<title>Dashboard - Sistema Escolar</title>
+    <title>Dashboard - Sistema Escolar</title>
 
-<link rel="stylesheet" href="style.css">
-```
-
+    <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-```
 <div class="dashboard">
 
     <!-- MENU LATERAL -->
@@ -28,7 +24,7 @@
 
             <h2>Sistema Escolar</h2>
 
-            <p>Gestão de Usuários</p>
+            <p>Gestão Escolar</p>
 
         </div>
 
@@ -46,6 +42,10 @@
                 🏫 Escolas
             </a>
 
+            <a href="cadastro-aluno.html">
+                🎓 Alunos
+            </a>
+
             <a href="relatorios.html">
                 📊 Relatórios
             </a>
@@ -56,7 +56,6 @@
 
         </nav>
 
-        <!-- BOTÃO SAIR -->
         <button
             type="button"
             class="logout"
@@ -77,9 +76,7 @@
 
                 <h1>Dashboard</h1>
 
-                <p>
-                    Visão geral do Sistema Escolar
-                </p>
+                <p>Visão geral do Sistema Escolar</p>
 
             </div>
 
@@ -90,23 +87,16 @@
         </header>
 
 
-        <!-- CARDS -->
+        <!-- INDICADORES -->
         <section class="cards">
 
             <div class="card">
 
-                <div class="card-icon">
-                    👥
-                </div>
+                <div class="card-icon">👥</div>
 
                 <div>
-
                     <h3>Total de Usuários</h3>
-
-                    <strong id="totalUsuarios">
-                        0
-                    </strong>
-
+                    <strong id="totalUsuarios">0</strong>
                 </div>
 
             </div>
@@ -114,18 +104,11 @@
 
             <div class="card">
 
-                <div class="card-icon">
-                    🏫
-                </div>
+                <div class="card-icon">🏫</div>
 
                 <div>
-
                     <h3>Total de Escolas</h3>
-
-                    <strong id="totalEscolas">
-                        0
-                    </strong>
-
+                    <strong id="totalEscolas">0</strong>
                 </div>
 
             </div>
@@ -133,18 +116,23 @@
 
             <div class="card">
 
-                <div class="card-icon">
-                    ✅
-                </div>
+                <div class="card-icon">🎓</div>
 
                 <div>
+                    <h3>Total de Alunos</h3>
+                    <strong id="totalAlunos">0</strong>
+                </div>
 
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-icon">✅</div>
+
+                <div>
                     <h3>Usuários Ativos</h3>
-
-                    <strong id="usuariosAtivos">
-                        0
-                    </strong>
-
+                    <strong id="usuariosAtivos">0</strong>
                 </div>
 
             </div>
@@ -152,18 +140,35 @@
 
             <div class="card">
 
-                <div class="card-icon">
-                    🏫
-                </div>
+                <div class="card-icon">🏫</div>
 
                 <div>
-
                     <h3>Escolas Ativas</h3>
+                    <strong id="escolasAtivas">0</strong>
+                </div>
 
-                    <strong id="escolasAtivas">
-                        0
-                    </strong>
+            </div>
 
+
+            <div class="card">
+
+                <div class="card-icon">🎓</div>
+
+                <div>
+                    <h3>Alunos Ativos</h3>
+                    <strong id="alunosAtivos">0</strong>
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-icon">⏸️</div>
+
+                <div>
+                    <h3>Alunos Inativos</h3>
+                    <strong id="alunosInativos">0</strong>
                 </div>
 
             </div>
@@ -171,16 +176,14 @@
         </section>
 
 
-        <!-- PAINEL DE BOAS-VINDAS -->
+        <!-- BOAS-VINDAS -->
         <section class="panel">
 
             <div class="panel-header">
 
                 <div>
 
-                    <h2>
-                        Bem-vindo ao Sistema Escolar
-                    </h2>
+                    <h2>Bem-vindo ao Sistema Escolar</h2>
 
                     <p>
                         Utilize o menu lateral para acessar
@@ -201,9 +204,7 @@
 
                 <div>
 
-                    <h2>
-                        Acesso rápido
-                    </h2>
+                    <h2>Acesso rápido</h2>
 
                     <p>
                         Acesse rapidamente as principais áreas.
@@ -216,70 +217,57 @@
 
             <div class="quick-actions">
 
-                <a
-                    href="usuarios.html"
-                    class="quick-card">
+                <a href="usuarios.html" class="quick-card">
 
                     <span>👥</span>
 
-                    <strong>
-                        Usuários
-                    </strong>
+                    <strong>Usuários</strong>
 
-                    <small>
-                        Gerenciar usuários
-                    </small>
+                    <small>Gerenciar usuários</small>
 
                 </a>
 
 
-                <a
-                    href="escolas.html"
-                    class="quick-card">
+                <a href="escolas.html" class="quick-card">
 
                     <span>🏫</span>
 
-                    <strong>
-                        Escolas
-                    </strong>
+                    <strong>Escolas</strong>
 
-                    <small>
-                        Gerenciar escolas
-                    </small>
+                    <small>Gerenciar escolas</small>
 
                 </a>
 
 
-                <a
-                    href="relatorios.html"
-                    class="quick-card">
+                <a href="cadastro-aluno.html" class="quick-card">
+
+                    <span>🎓</span>
+
+                    <strong>Alunos</strong>
+
+                    <small>Gerenciar alunos</small>
+
+                </a>
+
+
+                <a href="relatorios.html" class="quick-card">
 
                     <span>📊</span>
 
-                    <strong>
-                        Relatórios
-                    </strong>
+                    <strong>Relatórios</strong>
 
-                    <small>
-                        Visualizar relatórios
-                    </small>
+                    <small>Visualizar relatórios</small>
 
                 </a>
 
 
-                <a
-                    href="configuracoes.html"
-                    class="quick-card">
+                <a href="configuracoes.html" class="quick-card">
 
                     <span>⚙️</span>
 
-                    <strong>
-                        Configurações
-                    </strong>
+                    <strong>Configurações</strong>
 
-                    <small>
-                        Configurar sistema
-                    </small>
+                    <small>Configurar sistema</small>
 
                 </a>
 
@@ -295,69 +283,61 @@
 <!-- JAVASCRIPT -->
 <script src="script.js"></script>
 
-
-<!-- ATUALIZAÇÃO DOS DADOS -->
 <script>
 
-    const usuarios =
-        JSON.parse(localStorage.getItem("usuarios")) || [];
+async function atualizarDashboard() {
 
-    const escolas =
-        JSON.parse(localStorage.getItem("escolas")) || [];
+    try {
 
+        const resposta = await fetch("/api/dashboard");
 
-    const totalUsuarios =
-        document.getElementById("totalUsuarios");
+        if (!resposta.ok) {
+            throw new Error("Não foi possível buscar os dados.");
+        }
 
-    const totalEscolas =
-        document.getElementById("totalEscolas");
+        const dados = await resposta.json();
 
-    const usuariosAtivos =
-        document.getElementById("usuariosAtivos");
+        document.getElementById("totalUsuarios").textContent =
+            dados.totalUsuarios;
 
-    const escolasAtivas =
-        document.getElementById("escolasAtivas");
+        document.getElementById("usuariosAtivos").textContent =
+            dados.usuariosAtivos;
 
+        document.getElementById("totalEscolas").textContent =
+            dados.totalEscolas;
 
-    if (totalUsuarios) {
+        document.getElementById("escolasAtivas").textContent =
+            dados.escolasAtivas;
 
-        totalUsuarios.textContent =
-            usuarios.length;
+        document.getElementById("totalAlunos").textContent =
+            dados.totalAlunos;
 
-    }
+        document.getElementById("alunosAtivos").textContent =
+            dados.alunosAtivos;
 
+        document.getElementById("alunosInativos").textContent =
+            dados.alunosInativos;
 
-    if (totalEscolas) {
+        console.log("Dashboard atualizado com sucesso!");
 
-        totalEscolas.textContent =
-            escolas.length;
+    } catch (erro) {
 
-    }
+        console.error("Erro ao atualizar Dashboard:", erro);
 
-
-    if (usuariosAtivos) {
-
-        usuariosAtivos.textContent =
-            usuarios.length;
-
-    }
-
-
-    if (escolasAtivas) {
-
-        escolasAtivas.textContent =
-            escolas.filter(function(escola) {
-
-                return escola.status &&
-                    escola.status.toLowerCase() === "ativa";
-
-            }).length;
+        alert(
+            "Não foi possível carregar os dados. Verifique se o servidor está funcionando."
+        );
 
     }
+
+}
+
+document.addEventListener(
+    "DOMContentLoaded",
+    atualizarDashboard
+);
 
 </script>
-```
 
 </body>
-
 </html>
