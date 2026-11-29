@@ -1,30 +1,223 @@
 
+require("dotenv").config();
+
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
 const fs = require("fs");
 const multer = require("multer");
 const Database = require("better-sqlite3");
+const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
+
 const db = require("./database");
-
 const app = express();
-const PORTA = process.env.PORT || 3000;
-
-const pastaSistema = path.join(__dirname, "..");
-const pastaBackups = path.join(__dirname, "backups");
-const pastaTemporaria = path.join(__dirname, "backups-temporarios");
-
-for (const pasta of [pastaBackups, pastaTemporaria]) {
-    fs.mkdirSync(pasta, { recursive: true });
-}
 
 // =====================================
 // CONFIGURAÇÕES
 // =====================================
 
+const PORTA = Number(process.env.PORT || 3000);
+const EMAIL_ADMIN = "gyvaldo2011@gmail.com";
+
+const pastaSistema = path.join(__dirname, "..");
+const pastaBackups = path.join(__dirname, "backups");
+const pastaTemporaria = path.join(__dirname, "backups-temporarios");
+
+const SEGREDO = process.env.ADMIN_TOKEN_SECRET;
+
+if (!SEGREDO || SEGREDO.length < 32) {
+    throw new Error(
+        "Configure ADMIN_TOKEN_SECRET com pelo menos 32 caracteres."
+    );
+}
+
+for (const pasta of [pastaBackups, pastaTemporaria]) {
+    fs.mkdirSync(pasta, { recursive: true });
+}
+
+app.disable("x-powered-by");
 app.use(cors());
 app.use(express.json({ limit: "2mb" }));
 app.use(express.static(pastaSistema));
+
+// =====================================
+// FUNÇÕES AUXILIARES
+// =====================================
+
+function erroServidor(res, erro, mensagem) {
+    console.error(erro);
+
+    if (!res.headersSent) {
+        res.status(500).json({ mensagem });
+    }
+}
+
+function validarId(id) {
+    return Number.isInteger(id) && id > 0;
+}
+
+function texto(valor) {
+    return typeof valor === "string" ? valor.trim() : "";
+}
+
+function validarEscolaAluno(id) {
+    if (id === null) return true;
+    if (!validarId(id)) return false;
+
+    return Boolean(
+        db.prepare("SELECT id FROM escolas WHERE id = ?").get(id)
+    );
+}
+
+// =====================================
+// AUTENTICAÇÃO POR TOKEN
+// =====================================
+
+function criarToken(usuario, tipo = "admin") {
+    const agora = Math.floor(Date.now() / 1000);
+
+    const payload = Buffer.from(JSON.stringify({
+        id: usuario.id,
+        tipo,
+        iat: agora,
+        exp: agora + 60 * 60 * 8
+    })).toString("base64url");
+
+    const assinatura = crypto
+        .createHmac("sha256", SEGREDO)
+        .update(payload)
+        .digest("base64url");
+
+    return `${payload}.${assinatura}`;
+}
+
+function verificarToken(token) {
+    if (typeof token !== "string") return null;
+
+    const partes = token.split(".");
+    if (partes.length !== 2) return null;
+
+    const [payload, assinatura] = partes;
+
+    const esperada = crypto
+        .createHmac("sha256", SEGREDO)
+        .update(payload)
+        .digest("base64url");
+
+    const a = Buffer.from(assinatura);
+    const b = Buffer.from(esperada);
+
+    if (a.length !== b.length) return null;
+    if (!crypto.timingSafeEqual(a, b)) return null;
+
+    try {
+        const dados = JSON.parse(
+            Buffer.from(payload, "base64url").toString()
+        );
+
+        if (!Number.isInteger(dados.id)) return null;
+        if (dados.exp <= Math.floor(Date.now() / 1000)) return null;
+
+        return dados;
+    } catch {
+        return null;
+    }
+}
+
+function autenticar(req, res, next) {
+    const cabecalho = req.headers.authorization || "";
+    const token = cabecalho.startsWith("Bearer ")
+        ? cabecalho.slice(7)
+        : "";
+
+    const dados = verificarToken(token);
+
+    if (!dados || dados.tipo !== "admin") {
+        return res.status(401).json({
+            mensagem: "Acesso não autorizado. Faça login novamente."
+        });
+    }
+
+    const usuario = db.prepare(`
+        SELECT id, nome, email, perfil, status
+        FROM usuarios
+        WHERE id = ?
+    `).get(dados.id);
+
+    if (!usuario || usuario.status !== "Ativo") {
+        return res.status(401).json({
+            mensagem: "Usuário inválido ou inativo."
+        });
+    }
+
+    req.usuario = usuario;
+    next();
+}
+
+function somenteAdministrador(req, res, next) {
+    if (
+        req.usuario.perfil !== "Administrador Principal" &&
+        req.usuario.perfil !== "Administrador"
+    ) {
+        return res.status(403).json({
+            mensagem: "Você não tem permissão para esta operação."
+        });
+    }
+
+    next();
+}
+
+// Todas as rotas administrativas abaixo precisam de autenticação.
+const admin = [autenticar];
+
+// =====================================
+// ADMINISTRADOR PRINCIPAL PERMANENTE
+// =====================================
+
+async function garantirAdministrador() {
+    const senha = process.env.ADMIN_SENHA;
+
+    let usuario = db.prepare(`
+        SELECT id, senha
+        FROM usuarios
+        WHERE email = ?
+    `).get(EMAIL_ADMIN);
+
+    if (!usuario) {
+        if (!senha || senha.length < 8) {
+            throw new Error(
+                "Configure ADMIN_SENHA com pelo menos 8 caracteres."
+            );
+        }
+
+        const hash = await bcrypt.hash(senha, 12);
+
+        db.prepare(`
+            INSERT INTO usuarios (
+                nome, email, senha, perfil, status
+            )
+            VALUES (?, ?, ?, ?, ?)
+        `).run(
+            "Givaldo Silva",
+            EMAIL_ADMIN,
+            hash,
+            "Administrador Principal",
+            "Ativo"
+        );
+
+        console.log("Administrador principal criado!");
+    } else {
+        db.prepare(`
+            UPDATE usuarios
+            SET perfil = 'Administrador Principal',
+                status = 'Ativo'
+            WHERE id = ?
+        `).run(usuario.id);
+
+        console.log("Administrador principal protegido!");
+    }
+}
 
 // =====================================
 // PÁGINA INICIAL
@@ -35,10 +228,80 @@ app.get("/", (req, res) => {
 });
 
 // =====================================
+// LOGIN ADMINISTRATIVO
+// =====================================
+
+app.post("/api/login", async (req, res) => {
+    const email = texto(req.body.email).toLowerCase();
+    const senha = req.body.senha;
+
+    if (!email || typeof senha !== "string" || !senha) {
+        return res.status(400).json({
+            mensagem: "E-mail e senha são obrigatórios."
+        });
+    }
+
+    try {
+        const usuario = db.prepare(`
+            SELECT id, nome, email, senha, perfil, status
+            FROM usuarios
+            WHERE email = ?
+        `).get(email);
+
+        if (!usuario || usuario.status !== "Ativo") {
+            return res.status(401).json({
+                mensagem: "E-mail ou senha incorretos."
+            });
+        }
+
+        let correta;
+
+        if (usuario.senha.startsWith("$2")) {
+            correta = await bcrypt.compare(senha, usuario.senha);
+        } else {
+            correta = senha === usuario.senha;
+        }
+
+        if (!correta) {
+            return res.status(401).json({
+                mensagem: "E-mail ou senha incorretos."
+            });
+        }
+
+        if (!usuario.senha.startsWith("$2")) {
+            const hash = await bcrypt.hash(senha, 12);
+
+            db.prepare(`
+                UPDATE usuarios SET senha = ? WHERE id = ?
+            `).run(hash, usuario.id);
+        }
+
+        delete usuario.senha;
+
+        res.json({
+            mensagem: "Login realizado com sucesso!",
+            token: criarToken(usuario),
+            usuario
+        });
+
+    } catch (erro) {
+        erroServidor(res, erro, "Erro ao realizar login.");
+    }
+});
+
+// =====================================
+// USUÁRIO LOGADO
+// =====================================
+
+app.get("/api/me", admin, (req, res) => {
+    res.json(req.usuario);
+});
+
+// =====================================
 // USUÁRIOS - LISTAR
 // =====================================
 
-app.get("/api/usuarios", (req, res) => {
+app.get("/api/usuarios", admin, (req, res) => {
     try {
         const usuarios = db.prepare(`
             SELECT id, nome, email, cpf, telefone,
@@ -49,8 +312,7 @@ app.get("/api/usuarios", (req, res) => {
 
         res.json(usuarios);
     } catch (erro) {
-        console.error(erro);
-        res.status(500).json({ mensagem: "Erro ao listar usuários." });
+        erroServidor(res, erro, "Erro ao listar usuários.");
     }
 });
 
@@ -58,36 +320,49 @@ app.get("/api/usuarios", (req, res) => {
 // USUÁRIOS - CADASTRAR
 // =====================================
 
-app.post("/api/usuarios", (req, res) => {
+app.post("/api/usuarios", admin, async (req, res) => {
     const {
         nome, email, senha, cpf, telefone, perfil, escola
     } = req.body;
 
-    if (!nome || !email || !senha) {
+    if (
+        !texto(nome) ||
+        !texto(email) ||
+        typeof senha !== "string" ||
+        senha.length < 8
+    ) {
         return res.status(400).json({
-            mensagem: "Nome, e-mail e senha são obrigatórios."
+            mensagem: "Informe nome, e-mail e senha com pelo menos 8 caracteres."
         });
     }
 
     try {
+        const hash = await bcrypt.hash(senha, 12);
+
         const resultado = db.prepare(`
-            INSERT INTO usuarios
-            (nome, email, senha, cpf, telefone, perfil, escola, status)
+            INSERT INTO usuarios (
+                nome, email, senha, cpf, telefone,
+                perfil, escola, status
+            )
             VALUES (?, ?, ?, ?, ?, ?, ?, 'Ativo')
         `).run(
-            nome.trim(), email.trim(), senha,
-            cpf || null, telefone || null,
-            perfil || null, escola || null
+            texto(nome),
+            texto(email).toLowerCase(),
+            hash,
+            cpf || null,
+            telefone || null,
+            perfil || null,
+            escola || null
         );
 
         res.status(201).json({
             mensagem: "Usuário cadastrado com sucesso!",
             id: resultado.lastInsertRowid
         });
+
     } catch (erro) {
-        console.error(erro);
         res.status(400).json({
-            mensagem: "Não foi possível cadastrar. Verifique o e-mail."
+            mensagem: "Não foi possível cadastrar. Verifique se o e-mail já existe."
         });
     }
 });
@@ -96,40 +371,66 @@ app.post("/api/usuarios", (req, res) => {
 // USUÁRIOS - EDITAR
 // =====================================
 
-app.put("/api/usuarios/:id", (req, res) => {
+app.put("/api/usuarios/:id", admin, (req, res) => {
     const id = Number(req.params.id);
     const { nome, email, cpf, telefone, perfil, escola } = req.body;
 
-    if (!Number.isInteger(id) || id <= 0 || !nome || !email) {
+    if (!validarId(id) || !texto(nome) || !texto(email)) {
         return res.status(400).json({
             mensagem: "Dados inválidos."
         });
     }
 
     try {
-        const resultado = db.prepare(`
-            UPDATE usuarios
-            SET nome = ?, email = ?, cpf = ?,
-                telefone = ?, perfil = ?, escola = ?
-            WHERE id = ?
-        `).run(
-            nome.trim(), email.trim(), cpf || null,
-            telefone || null, perfil || null,
-            escola || null, id
-        );
+        const alvo = db.prepare(`
+            SELECT id, perfil, email FROM usuarios WHERE id = ?
+        `).get(id);
 
-        if (!resultado.changes) {
+        if (!alvo) {
             return res.status(404).json({
                 mensagem: "Usuário não encontrado."
             });
         }
 
+        if (
+            alvo.perfil === "Administrador Principal" &&
+            id !== req.usuario.id
+        ) {
+            return res.status(403).json({
+                mensagem: "Somente o próprio administrador principal pode editar seus dados."
+            });
+        }
+
+        if (
+            alvo.perfil === "Administrador Principal" &&
+            texto(email).toLowerCase() !== EMAIL_ADMIN
+        ) {
+            return res.status(403).json({
+                mensagem: "O e-mail principal não pode ser alterado."
+            });
+        }
+
+        db.prepare(`
+            UPDATE usuarios
+            SET nome = ?, email = ?, cpf = ?,
+                telefone = ?, perfil = ?, escola = ?
+            WHERE id = ?
+        `).run(
+            texto(nome),
+            texto(email).toLowerCase(),
+            cpf || null,
+            telefone || null,
+            alvo.perfil === "Administrador Principal"
+                ? "Administrador Principal"
+                : perfil || null,
+            escola || null,
+            id
+        );
+
         res.json({ mensagem: "Usuário atualizado com sucesso!" });
+
     } catch (erro) {
-        console.error(erro);
-        res.status(400).json({
-            mensagem: "Erro ao atualizar usuário."
-        });
+        erroServidor(res, erro, "Erro ao atualizar usuário.");
     }
 });
 
@@ -137,35 +438,39 @@ app.put("/api/usuarios/:id", (req, res) => {
 // USUÁRIOS - STATUS
 // =====================================
 
-app.patch("/api/usuarios/:id/status", (req, res) => {
+app.patch("/api/usuarios/:id/status", admin, (req, res) => {
     const id = Number(req.params.id);
     const { status } = req.body;
 
-    if (!Number.isInteger(id) || id <= 0 ||
-        !["Ativo", "Inativo"].includes(status)) {
-        return res.status(400).json({
-            mensagem: "Dados inválidos."
-        });
+    if (!validarId(id) || !["Ativo", "Inativo"].includes(status)) {
+        return res.status(400).json({ mensagem: "Dados inválidos." });
     }
 
     try {
-        const resultado = db.prepare(`
-            UPDATE usuarios SET status = ? WHERE id = ?
-        `).run(status, id);
+        const usuario = db.prepare(`
+            SELECT perfil FROM usuarios WHERE id = ?
+        `).get(id);
 
-        if (!resultado.changes) {
+        if (!usuario) {
             return res.status(404).json({
                 mensagem: "Usuário não encontrado."
             });
         }
 
-        res.json({
-            mensagem: "Status atualizado com sucesso!",
-            status
-        });
+        if (usuario.perfil === "Administrador Principal" && status !== "Ativo") {
+            return res.status(403).json({
+                mensagem: "O administrador principal não pode ser desativado."
+            });
+        }
+
+        db.prepare(`
+            UPDATE usuarios SET status = ? WHERE id = ?
+        `).run(status, id);
+
+        res.json({ mensagem: "Status atualizado!", status });
+
     } catch (erro) {
-        console.error(erro);
-        res.status(500).json({ mensagem: "Erro ao alterar status." });
+        erroServidor(res, erro, "Erro ao alterar status.");
     }
 });
 
@@ -173,70 +478,36 @@ app.patch("/api/usuarios/:id/status", (req, res) => {
 // USUÁRIOS - EXCLUIR
 // =====================================
 
-app.delete("/api/usuarios/:id", (req, res) => {
+app.delete("/api/usuarios/:id", admin, (req, res) => {
     const id = Number(req.params.id);
 
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!validarId(id)) {
         return res.status(400).json({ mensagem: "ID inválido." });
     }
 
     try {
-        const resultado = db.prepare(
-            "DELETE FROM usuarios WHERE id = ?"
-        ).run(id);
+        const usuario = db.prepare(`
+            SELECT perfil FROM usuarios WHERE id = ?
+        `).get(id);
 
-        if (!resultado.changes) {
+        if (!usuario) {
             return res.status(404).json({
                 mensagem: "Usuário não encontrado."
             });
         }
 
-        res.json({ mensagem: "Usuário excluído com sucesso!" });
-    } catch (erro) {
-        console.error(erro);
-        res.status(500).json({ mensagem: "Erro ao excluir usuário." });
-    }
-});
-
-// =====================================
-// LOGIN
-// =====================================
-
-app.post("/api/login", (req, res) => {
-    const { email, senha } = req.body;
-
-    if (!email || !senha) {
-        return res.status(400).json({
-            mensagem: "E-mail e senha são obrigatórios."
-        });
-    }
-
-    try {
-        const usuario = db.prepare(`
-            SELECT id, nome, email, status
-            FROM usuarios
-            WHERE email = ? AND senha = ?
-        `).get(email.trim(), senha);
-
-        if (!usuario) {
-            return res.status(401).json({
-                mensagem: "E-mail ou senha incorretos."
-            });
-        }
-
-        if (usuario.status !== "Ativo") {
+        if (usuario.perfil === "Administrador Principal") {
             return res.status(403).json({
-                mensagem: "Usuário inativo."
+                mensagem: "O administrador principal não pode ser excluído."
             });
         }
 
-        res.json({
-            mensagem: "Login realizado com sucesso!",
-            usuario
-        });
+        db.prepare("DELETE FROM usuarios WHERE id = ?").run(id);
+
+        res.json({ mensagem: "Usuário excluído com sucesso!" });
+
     } catch (erro) {
-        console.error(erro);
-        res.status(500).json({ mensagem: "Erro no login." });
+        erroServidor(res, erro, "Erro ao excluir usuário.");
     }
 });
 
@@ -244,19 +515,17 @@ app.post("/api/login", (req, res) => {
 // ESCOLAS - LISTAR
 // =====================================
 
-app.get("/api/escolas", (req, res) => {
+app.get("/api/escolas", admin, (req, res) => {
     try {
         const escolas = db.prepare(`
             SELECT id, nome, cidade, codigo,
                    endereco, telefone, diretor, status
-            FROM escolas
-            ORDER BY id
+            FROM escolas ORDER BY id
         `).all();
 
         res.json(escolas);
     } catch (erro) {
-        console.error(erro);
-        res.status(500).json({ mensagem: "Erro ao listar escolas." });
+        erroServidor(res, erro, "Erro ao listar escolas.");
     }
 });
 
@@ -264,41 +533,39 @@ app.get("/api/escolas", (req, res) => {
 // ESCOLAS - CADASTRAR
 // =====================================
 
-app.post("/api/escolas", (req, res) => {
-    const {
-        nome, codigo, endereco, telefone, diretor, status
-    } = req.body;
+app.post("/api/escolas", admin, (req, res) => {
+    const { nome, codigo, cidade, endereco, telefone, diretor, status } = req.body;
 
-    if (!nome || !codigo || !endereco ||
-        !telefone || !diretor || !status) {
+    if (
+        !texto(nome) || !texto(codigo) ||
+        !texto(endereco) || !texto(telefone) ||
+        !texto(diretor) ||
+        !["ativa", "inativa"].includes(status)
+    ) {
         return res.status(400).json({
-            mensagem: "Preencha todos os campos da escola."
-        });
-    }
-
-    if (!["ativa", "inativa"].includes(status)) {
-        return res.status(400).json({
-            mensagem: "Status inválido."
+            mensagem: "Preencha corretamente os campos da escola."
         });
     }
 
     try {
         const resultado = db.prepare(`
-            INSERT INTO escolas
-            (nome, cidade, codigo, endereco, telefone, diretor, status)
+            INSERT INTO escolas (
+                nome, cidade, codigo, endereco,
+                telefone, diretor, status
+            )
             VALUES (?, ?, ?, ?, ?, ?, ?)
         `).run(
-            nome.trim(), "", codigo.trim(), endereco.trim(),
-            telefone.trim(), diretor.trim(), status
+            texto(nome), texto(cidade), texto(codigo),
+            texto(endereco), texto(telefone), texto(diretor), status
         );
 
         res.status(201).json({
             mensagem: "Escola cadastrada com sucesso!",
             id: resultado.lastInsertRowid
         });
+
     } catch (erro) {
-        console.error(erro);
-        res.status(400).json({ mensagem: "Erro ao cadastrar escola." });
+        erroServidor(res, erro, "Erro ao cadastrar escola.");
     }
 });
 
@@ -306,30 +573,27 @@ app.post("/api/escolas", (req, res) => {
 // ESCOLAS - EDITAR
 // =====================================
 
-app.put("/api/escolas/:id", (req, res) => {
+app.put("/api/escolas/:id", admin, (req, res) => {
     const id = Number(req.params.id);
-    const {
-        nome, codigo, endereco, telefone, diretor, status
-    } = req.body;
+    const { nome, codigo, cidade, endereco, telefone, diretor, status } = req.body;
 
-    if (!Number.isInteger(id) || id <= 0 ||
-        !nome || !codigo || !endereco ||
-        !telefone || !diretor ||
-        !["ativa", "inativa"].includes(status)) {
-        return res.status(400).json({
-            mensagem: "Dados da escola inválidos."
-        });
+    if (
+        !validarId(id) || !texto(nome) || !texto(codigo) ||
+        !texto(endereco) || !texto(telefone) || !texto(diretor) ||
+        !["ativa", "inativa"].includes(status)
+    ) {
+        return res.status(400).json({ mensagem: "Dados inválidos." });
     }
 
     try {
         const resultado = db.prepare(`
             UPDATE escolas
-            SET nome = ?, codigo = ?, endereco = ?,
-                telefone = ?, diretor = ?, status = ?
+            SET nome = ?, codigo = ?, cidade = ?,
+                endereco = ?, telefone = ?, diretor = ?, status = ?
             WHERE id = ?
         `).run(
-            nome.trim(), codigo.trim(), endereco.trim(),
-            telefone.trim(), diretor.trim(), status, id
+            texto(nome), texto(codigo), texto(cidade),
+            texto(endereco), texto(telefone), texto(diretor), status, id
         );
 
         if (!resultado.changes) {
@@ -339,9 +603,9 @@ app.put("/api/escolas/:id", (req, res) => {
         }
 
         res.json({ mensagem: "Escola atualizada com sucesso!" });
+
     } catch (erro) {
-        console.error(erro);
-        res.status(400).json({ mensagem: "Erro ao atualizar escola." });
+        erroServidor(res, erro, "Erro ao atualizar escola.");
     }
 });
 
@@ -349,15 +613,12 @@ app.put("/api/escolas/:id", (req, res) => {
 // ESCOLAS - STATUS
 // =====================================
 
-app.patch("/api/escolas/:id/status", (req, res) => {
+app.patch("/api/escolas/:id/status", admin, (req, res) => {
     const id = Number(req.params.id);
     const { status } = req.body;
 
-    if (!Number.isInteger(id) || id <= 0 ||
-        !["ativa", "inativa"].includes(status)) {
-        return res.status(400).json({
-            mensagem: "Dados inválidos."
-        });
+    if (!validarId(id) || !["ativa", "inativa"].includes(status)) {
+        return res.status(400).json({ mensagem: "Dados inválidos." });
     }
 
     try {
@@ -371,12 +632,10 @@ app.patch("/api/escolas/:id/status", (req, res) => {
             });
         }
 
-        res.json({ mensagem: "Status da escola atualizado!", status });
+        res.json({ mensagem: "Status atualizado!", status });
+
     } catch (erro) {
-        console.error(erro);
-        res.status(500).json({
-            mensagem: "Erro ao alterar status."
-        });
+        erroServidor(res, erro, "Erro ao alterar status.");
     }
 });
 
@@ -384,71 +643,73 @@ app.patch("/api/escolas/:id/status", (req, res) => {
 // ESCOLAS - EXCLUIR
 // =====================================
 
-app.delete("/api/escolas/:id", (req, res) => {
+app.delete("/api/escolas/:id", admin, (req, res) => {
     const id = Number(req.params.id);
 
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!validarId(id)) {
         return res.status(400).json({ mensagem: "ID inválido." });
     }
 
     try {
-        const resultado = db.prepare(
-            "DELETE FROM escolas WHERE id = ?"
-        ).run(id);
+        const excluir = db.transaction(() => {
+            const escola = db.prepare(
+                "SELECT id FROM escolas WHERE id = ?"
+            ).get(id);
 
-        if (!resultado.changes) {
-            return res.status(404).json({
-                mensagem: "Escola não encontrada."
-            });
+            if (!escola) return "Escola não encontrada.";
+
+            const alunos = db.prepare(
+                "SELECT COUNT(*) AS total FROM alunos WHERE escola_id = ?"
+            ).get(id).total;
+
+            const matriculas = db.prepare(
+                "SELECT COUNT(*) AS total FROM matriculas WHERE escola_id = ?"
+            ).get(id).total;
+
+            if (alunos || matriculas) {
+                return "Existem alunos ou matrículas vinculados a esta escola.";
+            }
+
+            db.prepare("DELETE FROM escolas WHERE id = ?").run(id);
+            return null;
+        });
+
+        const erro = excluir();
+
+        if (erro) {
+            return res.status(400).json({ mensagem: erro });
         }
 
         res.json({ mensagem: "Escola excluída com sucesso!" });
+
     } catch (erro) {
-        console.error(erro);
-        res.status(500).json({
-            mensagem: "Erro ao excluir escola. Verifique se existem alunos vinculados."
-        });
+        erroServidor(res, erro, "Erro ao excluir escola.");
     }
 });
-
-// =====================================
-// ALUNOS - VALIDAR ESCOLA
-// =====================================
-
-function validarEscolaAluno(escolaId) {
-    if (escolaId === null) return true;
-
-    if (!Number.isInteger(escolaId) || escolaId <= 0) {
-        return false;
-    }
-
-    return Boolean(
-        db.prepare(
-            "SELECT id FROM escolas WHERE id = ?"
-        ).get(escolaId)
-    );
-}
 
 // =====================================
 // ALUNOS - LISTAR
 // =====================================
 
-app.get("/api/alunos", (req, res) => {
+app.get("/api/alunos", admin, (req, res) => {
     try {
-        const busca = String(req.query.busca || "").trim();
+        const busca = `%${texto(req.query.busca)}%`;
 
         const alunos = db.prepare(`
-            SELECT alunos.*, escolas.nome AS nome_escola
+            SELECT alunos.id, alunos.nome, alunos.data_nascimento,
+                   alunos.cpf, alunos.sexo, alunos.responsavel,
+                   alunos.telefone, alunos.endereco, alunos.escola_id,
+                   alunos.status, escolas.nome AS nome_escola
             FROM alunos
             LEFT JOIN escolas ON alunos.escola_id = escolas.id
             WHERE alunos.nome LIKE ? OR alunos.cpf LIKE ?
             ORDER BY alunos.nome
-        `).all(`%${busca}%`, `%${busca}%`);
+        `).all(busca, busca);
 
         res.json(alunos);
+
     } catch (erro) {
-        console.error(erro);
-        res.status(500).json({ mensagem: "Erro ao listar alunos." });
+        erroServidor(res, erro, "Erro ao listar alunos.");
     }
 });
 
@@ -456,13 +717,13 @@ app.get("/api/alunos", (req, res) => {
 // ALUNOS - CADASTRAR
 // =====================================
 
-app.post("/api/alunos", (req, res) => {
+app.post("/api/alunos", admin, (req, res) => {
     const {
         nome, data_nascimento, cpf, sexo,
         responsavel, telefone, endereco, escola_id
     } = req.body;
 
-    if (typeof nome !== "string" || !nome.trim()) {
+    if (!texto(nome)) {
         return res.status(400).json({
             mensagem: "Nome do aluno obrigatório."
         });
@@ -480,12 +741,11 @@ app.post("/api/alunos", (req, res) => {
         const resultado = db.prepare(`
             INSERT INTO alunos (
                 nome, data_nascimento, cpf, sexo,
-                responsavel, telefone, endereco,
-                escola_id, status
+                responsavel, telefone, endereco, escola_id, status
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Ativo')
         `).run(
-            nome.trim(), data_nascimento || null, cpf || null,
+            texto(nome), data_nascimento || null, cpf || null,
             sexo || null, responsavel || null, telefone || null,
             endereco || null, escolaId
         );
@@ -494,9 +754,9 @@ app.post("/api/alunos", (req, res) => {
             mensagem: "Aluno cadastrado com sucesso!",
             id: resultado.lastInsertRowid
         });
+
     } catch (erro) {
-        console.error(erro);
-        res.status(500).json({ mensagem: "Erro ao cadastrar aluno." });
+        erroServidor(res, erro, "Erro ao cadastrar aluno.");
     }
 });
 
@@ -504,15 +764,15 @@ app.post("/api/alunos", (req, res) => {
 // ALUNOS - EDITAR
 // =====================================
 
-app.put("/api/alunos/:id", (req, res) => {
+app.put("/api/alunos/:id", admin, (req, res) => {
     const id = Number(req.params.id);
+
     const {
         nome, data_nascimento, cpf, sexo,
         responsavel, telefone, endereco, escola_id
     } = req.body;
 
-    if (!Number.isInteger(id) || id <= 0 ||
-        typeof nome !== "string" || !nome.trim()) {
+    if (!validarId(id) || !texto(nome)) {
         return res.status(400).json({
             mensagem: "Dados do aluno inválidos."
         });
@@ -534,7 +794,7 @@ app.put("/api/alunos/:id", (req, res) => {
                 endereco = ?, escola_id = ?
             WHERE id = ?
         `).run(
-            nome.trim(), data_nascimento || null, cpf || null,
+            texto(nome), data_nascimento || null, cpf || null,
             sexo || null, responsavel || null, telefone || null,
             endereco || null, escolaId, id
         );
@@ -546,9 +806,9 @@ app.put("/api/alunos/:id", (req, res) => {
         }
 
         res.json({ mensagem: "Aluno atualizado com sucesso!" });
+
     } catch (erro) {
-        console.error(erro);
-        res.status(500).json({ mensagem: "Erro ao editar aluno." });
+        erroServidor(res, erro, "Erro ao editar aluno.");
     }
 });
 
@@ -556,15 +816,12 @@ app.put("/api/alunos/:id", (req, res) => {
 // ALUNOS - STATUS
 // =====================================
 
-app.patch("/api/alunos/:id/status", (req, res) => {
+app.patch("/api/alunos/:id/status", admin, (req, res) => {
     const id = Number(req.params.id);
     const { status } = req.body;
 
-    if (!Number.isInteger(id) || id <= 0 ||
-        !["Ativo", "Inativo"].includes(status)) {
-        return res.status(400).json({
-            mensagem: "Dados inválidos."
-        });
+    if (!validarId(id) || !["Ativo", "Inativo"].includes(status)) {
+        return res.status(400).json({ mensagem: "Dados inválidos." });
     }
 
     try {
@@ -578,10 +835,10 @@ app.patch("/api/alunos/:id/status", (req, res) => {
             });
         }
 
-        res.json({ mensagem: "Status do aluno atualizado!", status });
+        res.json({ mensagem: "Status atualizado!", status });
+
     } catch (erro) {
-        console.error(erro);
-        res.status(500).json({ mensagem: "Erro ao alterar status." });
+        erroServidor(res, erro, "Erro ao alterar status.");
     }
 });
 
@@ -589,10 +846,10 @@ app.patch("/api/alunos/:id/status", (req, res) => {
 // ALUNOS - EXCLUIR
 // =====================================
 
-app.delete("/api/alunos/:id", (req, res) => {
+app.delete("/api/alunos/:id", admin, (req, res) => {
     const id = Number(req.params.id);
 
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!validarId(id)) {
         return res.status(400).json({ mensagem: "ID inválido." });
     }
 
@@ -608,384 +865,24 @@ app.delete("/api/alunos/:id", (req, res) => {
         }
 
         res.json({ mensagem: "Aluno excluído com sucesso!" });
+
     } catch (erro) {
-        console.error(erro);
-        res.status(500).json({ mensagem: "Erro ao excluir aluno." });
-    }
-});
-
-// =====================================
-// DASHBOARD - ESTATÍSTICAS
-// =====================================
-
-app.get("/api/dashboard", (req, res) => {
-    try {
-        const totalUsuarios = db.prepare(
-            "SELECT COUNT(*) AS total FROM usuarios"
-        ).get().total;
-
-        const usuariosAtivos = db.prepare(`
-            SELECT COUNT(*) AS total FROM usuarios
-            WHERE status = 'Ativo'
-        `).get().total;
-
-        const totalEscolas = db.prepare(
-            "SELECT COUNT(*) AS total FROM escolas"
-        ).get().total;
-
-        const escolasAtivas = db.prepare(`
-            SELECT COUNT(*) AS total FROM escolas
-            WHERE status = 'ativa'
-        `).get().total;
-
-        const totalAlunos = db.prepare(
-            "SELECT COUNT(*) AS total FROM alunos"
-        ).get().total;
-
-        const alunosAtivos = db.prepare(`
-            SELECT COUNT(*) AS total FROM alunos
-            WHERE status = 'Ativo'
-        `).get().total;
-
-        const alunosInativos = db.prepare(`
-            SELECT COUNT(*) AS total FROM alunos
-            WHERE status = 'Inativo'
-        `).get().total;
-
-        res.json({
-            totalUsuarios,
-            usuariosAtivos,
-            totalEscolas,
-            escolasAtivas,
-            totalAlunos,
-            alunosAtivos,
-            alunosInativos
-        });
-    } catch (erro) {
-        console.error(erro);
-        res.status(500).json({
-            mensagem: "Erro ao carregar estatísticas."
-        });
-    }
-});
-
-// =====================================
-// CONFIGURAÇÕES - CARREGAR
-// =====================================
-
-app.get("/api/configuracoes", (req, res) => {
-    try {
-        const configuracoes = db.prepare(`
-            SELECT nome, email, tema, notificacoes
-            FROM configuracoes WHERE id = 1
-        `).get();
-
-        res.json(configuracoes);
-    } catch (erro) {
-        console.error(erro);
-        res.status(500).json({
-            mensagem: "Erro ao carregar configurações."
-        });
-    }
-});
-
-// =====================================
-// CONFIGURAÇÕES - SALVAR
-// =====================================
-
-app.put("/api/configuracoes", (req, res) => {
-    const { nome, email, tema, notificacoes } = req.body;
-
-    if (typeof nome !== "string" || !nome.trim() ||
-        typeof email !== "string" || !email.trim()) {
-        return res.status(400).json({
-            mensagem: "Nome e e-mail são obrigatórios."
-        });
-    }
-
-    if (!["Claro", "Escuro"].includes(tema) ||
-        !["Ativadas", "Desativadas"].includes(notificacoes)) {
-        return res.status(400).json({
-            mensagem: "Preferências inválidas."
-        });
-    }
-
-    try {
-        db.prepare(`
-            UPDATE configuracoes
-            SET nome = ?, email = ?, tema = ?, notificacoes = ?
-            WHERE id = 1
-        `).run(nome.trim(), email.trim(), tema, notificacoes);
-
-        res.json({
-            mensagem: "Configurações salvas com sucesso!"
-        });
-    } catch (erro) {
-        console.error(erro);
-        res.status(500).json({
-            mensagem: "Erro ao salvar configurações."
-        });
-    }
-});
-
-// =====================================
-// BACKUP - BAIXAR
-// =====================================
-
-app.get("/api/backup", async (req, res) => {
-    try {
-        const caminhoBackup = path.join(
-            pastaBackups,
-            "backup-sistema-escolar.db"
+        erroServidor(
+            res, erro,
+            "Não foi possível excluir o aluno. Verifique as matrículas vinculadas."
         );
-
-        await db.backup(caminhoBackup);
-
-        res.download(
-            caminhoBackup,
-            "backup-sistema-escolar.db",
-            erro => {
-                if (erro) {
-                    console.error("Erro no download:", erro);
-                }
-            }
-        );
-    } catch (erro) {
-        console.error(erro);
-        res.status(500).json({
-            mensagem: "Não foi possível gerar o backup."
-        });
     }
 });
-
-// =====================================
-// BACKUP - RESTAURAR
-// =====================================
-
-const uploadBackup = multer({
-    dest: pastaTemporaria,
-    limits: { fileSize: 50 * 1024 * 1024 }
-});
-
-app.post(
-    "/api/backup/restaurar",
-    uploadBackup.single("backup"),
-    async (req, res) => {
-
-        let arquivoTemporario = req.file?.path;
-        let bancoAnexado = false;
-
-        try {
-            if (!req.file) {
-                return res.status(400).json({
-                    mensagem: "Selecione um backup."
-                });
-            }
-
-            if (
-                path.extname(req.file.originalname).toLowerCase()
-                !== ".db"
-            ) {
-                return res.status(400).json({
-                    mensagem: "Envie um arquivo .db."
-                });
-            }
-
-            // VALIDAR BANCO RECEBIDO
-
-            const teste = new Database(arquivoTemporario, {
-                readonly: true,
-                fileMustExist: true
-            });
-
-            try {
-                const integridade = teste.prepare(
-                    "PRAGMA integrity_check"
-                ).get();
-
-                if (integridade?.integrity_check !== "ok") {
-                    throw new Error("Backup corrompido.");
-                }
-
-                const tabelas = teste.prepare(`
-                    SELECT name FROM sqlite_master
-                    WHERE type = 'table'
-                `).all().map(t => t.name);
-
-                const obrigatorias = [
-                    "usuarios",
-                    "escolas",
-                    "alunos",
-                    "configuracoes"
-                ];
-
-                for (const tabela of obrigatorias) {
-                    if (!tabelas.includes(tabela)) {
-                        throw new Error(
-                            `Tabela ${tabela} ausente.`
-                        );
-                    }
-                }
-
-                const colunasObrigatorias = {
-                    usuarios: [
-                        "id", "nome", "email", "senha",
-                        "cpf", "telefone", "perfil", "escola", "status"
-                    ],
-                    escolas: [
-                        "id", "nome", "cidade", "codigo",
-                        "endereco", "telefone", "diretor", "status"
-                    ],
-                    alunos: [
-                        "id", "nome", "data_nascimento", "cpf",
-                        "sexo", "responsavel", "telefone",
-                        "endereco", "escola_id", "status"
-                    ],
-                    configuracoes: [
-                        "id", "nome", "email", "tema", "notificacoes"
-                    ]
-                };
-
-                for (const [tabela, colunas] of
-                    Object.entries(colunasObrigatorias)) {
-
-                    const existentes = teste.prepare(
-                        `PRAGMA table_info(${tabela})`
-                    ).all().map(c => c.name);
-
-                    for (const coluna of colunas) {
-                        if (!existentes.includes(coluna)) {
-                            throw new Error(
-                                `Coluna ${coluna} ausente em ${tabela}.`
-                            );
-                        }
-                    }
-                }
-
-            } finally {
-                teste.close();
-            }
-
-            // BACKUP DE SEGURANÇA
-
-            const caminhoSeguranca = path.join(
-                pastaBackups,
-                `seguranca-${Date.now()}.db`
-            );
-
-            await db.backup(caminhoSeguranca);
-
-            // ANEXAR BANCO TEMPORÁRIO
-
-            db.prepare(
-                "ATTACH DATABASE ? AS backup_db"
-            ).run(arquivoTemporario);
-
-            bancoAnexado = true;
-
-            // RESTAURAÇÃO ATÔMICA
-
-            const restaurar = db.transaction(() => {
-
-                db.exec(`
-                    DELETE FROM alunos;
-                    DELETE FROM usuarios;
-                    DELETE FROM escolas;
-                    DELETE FROM configuracoes;
-                `);
-
-                db.exec(`
-                    INSERT INTO main.escolas
-                    SELECT id, nome, cidade, codigo,
-                           endereco, telefone, diretor, status
-                    FROM backup_db.escolas;
-                `);
-
-                db.exec(`
-                    INSERT INTO main.usuarios
-                    SELECT id, nome, email, senha, cpf,
-                           telefone, perfil, escola, status
-                    FROM backup_db.usuarios;
-                `);
-
-                db.exec(`
-                    INSERT INTO main.alunos
-                    SELECT id, nome, data_nascimento, cpf,
-                           sexo, responsavel, telefone,
-                           endereco, escola_id, status
-                    FROM backup_db.alunos;
-                `);
-
-                db.exec(`
-                    INSERT INTO main.configuracoes
-                    SELECT id, nome, email, tema, notificacoes
-                    FROM backup_db.configuracoes;
-                `);
-
-                const problemas = db.prepare(
-                    "PRAGMA foreign_key_check"
-                ).all();
-
-                if (problemas.length) {
-                    throw new Error(
-                        "Backup possui relacionamentos inválidos."
-                    );
-                }
-            });
-
-            restaurar();
-
-            db.exec("DETACH DATABASE backup_db");
-            bancoAnexado = false;
-
-            res.json({
-                sucesso: true,
-                mensagem: "Backup restaurado com sucesso!",
-                backupSeguranca: path.basename(caminhoSeguranca)
-            });
-
-        } catch (erro) {
-            console.error("Erro ao restaurar:", erro);
-
-            if (!res.headersSent) {
-                res.status(400).json({
-                    sucesso: false,
-                    mensagem: erro.message ||
-                        "Não foi possível restaurar o backup."
-                });
-            }
-
-        } finally {
-
-            if (bancoAnexado) {
-                try {
-                    db.exec("DETACH DATABASE backup_db");
-                } catch (erro) {
-                    console.error(erro);
-                }
-            }
-
-            if (
-                arquivoTemporario &&
-                fs.existsSync(arquivoTemporario)
-            ) {
-                fs.unlinkSync(arquivoTemporario);
-            }
-        }
-    }
-);
 
 // =====================================
 // MATRÍCULAS - LISTAR
 // =====================================
 
-app.get("/api/matriculas", (req, res) => {
+app.get("/api/matriculas", admin, (req, res) => {
     try {
         const matriculas = db.prepare(`
-            SELECT
-                m.*,
-                a.nome AS nome_aluno,
-                e.nome AS nome_escola
+            SELECT m.*, a.nome AS nome_aluno,
+                   e.nome AS nome_escola
             FROM matriculas m
             INNER JOIN alunos a ON a.id = m.aluno_id
             INNER JOIN escolas e ON e.id = m.escola_id
@@ -995,11 +892,7 @@ app.get("/api/matriculas", (req, res) => {
         res.json(matriculas);
 
     } catch (erro) {
-        console.error("Erro ao listar matrículas:", erro);
-
-        res.status(500).json({
-            mensagem: "Erro ao listar matrículas."
-        });
+        erroServidor(res, erro, "Erro ao listar matrículas.");
     }
 });
 
@@ -1007,15 +900,10 @@ app.get("/api/matriculas", (req, res) => {
 // MATRÍCULAS - CADASTRAR
 // =====================================
 
-app.post("/api/matriculas", (req, res) => {
-
+app.post("/api/matriculas", admin, (req, res) => {
     const {
-        aluno_id,
-        escola_id,
-        ano_letivo,
-        serie,
-        turma,
-        data_matricula
+        aluno_id, escola_id, ano_letivo,
+        serie, turma, data_matricula
     } = req.body;
 
     const alunoId = Number(aluno_id);
@@ -1023,10 +911,9 @@ app.post("/api/matriculas", (req, res) => {
     const ano = Number(ano_letivo);
 
     if (
-        !Number.isInteger(alunoId) || alunoId <= 0 ||
-        !Number.isInteger(escolaId) || escolaId <= 0 ||
+        !validarId(alunoId) || !validarId(escolaId) ||
         !Number.isInteger(ano) || ano < 2000 ||
-        !serie || !turma || !data_matricula
+        !texto(serie) || !texto(turma) || !texto(data_matricula)
     ) {
         return res.status(400).json({
             mensagem: "Preencha corretamente todos os campos."
@@ -1034,13 +921,12 @@ app.post("/api/matriculas", (req, res) => {
     }
 
     try {
-
         const aluno = db.prepare(
-            "SELECT id FROM alunos WHERE id = ?"
+            "SELECT id, status FROM alunos WHERE id = ?"
         ).get(alunoId);
 
         const escola = db.prepare(
-            "SELECT id FROM escolas WHERE id = ?"
+            "SELECT id, status FROM escolas WHERE id = ?"
         ).get(escolaId);
 
         if (!aluno || !escola) {
@@ -1049,45 +935,33 @@ app.post("/api/matriculas", (req, res) => {
             });
         }
 
-        const numero =
-            `MAT-${ano}-${Date.now()}`;
+        if (aluno.status !== "Ativo" || escola.status !== "ativa") {
+            return res.status(400).json({
+                mensagem: "Aluno ou escola inativo."
+            });
+        }
+
+        const numero = `MAT-${ano}-${crypto.randomUUID()}`;
 
         const resultado = db.prepare(`
             INSERT INTO matriculas (
-                numero,
-                aluno_id,
-                escola_id,
-                ano_letivo,
-                serie,
-                turma,
-                data_matricula,
-                status
+                numero, aluno_id, escola_id, ano_letivo,
+                serie, turma, data_matricula, status
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, 'Ativa')
         `).run(
-            numero,
-            alunoId,
-            escolaId,
-            ano,
-            serie.trim(),
-            turma.trim(),
-            data_matricula
+            numero, alunoId, escolaId, ano,
+            texto(serie), texto(turma), texto(data_matricula)
         );
 
         res.status(201).json({
-            mensagem: "Matrícula cadastrada com sucesso!",
+            mensagem: "Matrícula cadastrada!",
             id: resultado.lastInsertRowid,
             numero
         });
 
     } catch (erro) {
-
-        console.error("Erro ao cadastrar matrícula:", erro);
-
-        res.status(500).json({
-            mensagem: "Erro ao cadastrar matrícula."
-        });
-
+        erroServidor(res, erro, "Erro ao cadastrar matrícula.");
     }
 });
 
@@ -1095,42 +969,30 @@ app.post("/api/matriculas", (req, res) => {
 // MATRÍCULAS - EDITAR
 // =====================================
 
-app.put("/api/matriculas/:id", (req, res) => {
-
+app.put("/api/matriculas/:id", admin, (req, res) => {
     const id = Number(req.params.id);
 
     const {
-        aluno_id,
-        escola_id,
-        ano_letivo,
-        serie,
-        turma,
-        data_matricula
+        aluno_id, escola_id, ano_letivo,
+        serie, turma, data_matricula
     } = req.body;
-
-    if (!Number.isInteger(id) || id <= 0) {
-        return res.status(400).json({
-            mensagem: "ID inválido."
-        });
-    }
 
     const alunoId = Number(aluno_id);
     const escolaId = Number(escola_id);
     const ano = Number(ano_letivo);
 
     if (
-        !Number.isInteger(alunoId) || alunoId <= 0 ||
-        !Number.isInteger(escolaId) || escolaId <= 0 ||
-        !Number.isInteger(ano) || ano < 2000 ||
-        !serie || !turma || !data_matricula
+        !validarId(id) || !validarId(alunoId) ||
+        !validarId(escolaId) || !Number.isInteger(ano) ||
+        ano < 2000 || !texto(serie) ||
+        !texto(turma) || !texto(data_matricula)
     ) {
         return res.status(400).json({
-            mensagem: "Preencha corretamente todos os campos."
+            mensagem: "Dados da matrícula inválidos."
         });
     }
 
     try {
-
         const aluno = db.prepare(
             "SELECT id FROM alunos WHERE id = ?"
         ).get(alunoId);
@@ -1147,21 +1009,12 @@ app.put("/api/matriculas/:id", (req, res) => {
 
         const resultado = db.prepare(`
             UPDATE matriculas
-            SET aluno_id = ?,
-                escola_id = ?,
-                ano_letivo = ?,
-                serie = ?,
-                turma = ?,
-                data_matricula = ?
+            SET aluno_id = ?, escola_id = ?, ano_letivo = ?,
+                serie = ?, turma = ?, data_matricula = ?
             WHERE id = ?
         `).run(
-            alunoId,
-            escolaId,
-            ano,
-            serie.trim(),
-            turma.trim(),
-            data_matricula,
-            id
+            alunoId, escolaId, ano,
+            texto(serie), texto(turma), texto(data_matricula), id
         );
 
         if (!resultado.changes) {
@@ -1170,48 +1023,31 @@ app.put("/api/matriculas/:id", (req, res) => {
             });
         }
 
-        res.json({
-            mensagem: "Matrícula atualizada com sucesso!"
-        });
+        res.json({ mensagem: "Matrícula atualizada!" });
 
     } catch (erro) {
-
-        console.error("Erro ao editar matrícula:", erro);
-
-        res.status(500).json({
-            mensagem: "Erro ao atualizar matrícula."
-        });
-
+        erroServidor(res, erro, "Erro ao atualizar matrícula.");
     }
 });
 
 // =====================================
-// MATRÍCULAS - ALTERAR STATUS
+// MATRÍCULAS - STATUS
 // =====================================
 
-app.patch("/api/matriculas/:id/status", (req, res) => {
-
+app.patch("/api/matriculas/:id/status", admin, (req, res) => {
     const id = Number(req.params.id);
     const { status } = req.body;
 
-    if (!Number.isInteger(id) || id <= 0) {
-        return res.status(400).json({
-            mensagem: "ID inválido."
-        });
-    }
-
-    if (!["Ativa", "Transferida", "Cancelada"].includes(status)) {
-        return res.status(400).json({
-            mensagem: "Status inválido."
-        });
+    if (
+        !validarId(id) ||
+        !["Ativa", "Transferida", "Cancelada"].includes(status)
+    ) {
+        return res.status(400).json({ mensagem: "Dados inválidos." });
     }
 
     try {
-
         const resultado = db.prepare(`
-            UPDATE matriculas
-            SET status = ?
-            WHERE id = ?
+            UPDATE matriculas SET status = ? WHERE id = ?
         `).run(status, id);
 
         if (!resultado.changes) {
@@ -1220,19 +1056,10 @@ app.patch("/api/matriculas/:id/status", (req, res) => {
             });
         }
 
-        res.json({
-            mensagem: "Status atualizado com sucesso!",
-            status
-        });
+        res.json({ mensagem: "Status atualizado!", status });
 
     } catch (erro) {
-
-        console.error(erro);
-
-        res.status(500).json({
-            mensagem: "Erro ao alterar status."
-        });
-
+        erroServidor(res, erro, "Erro ao alterar status.");
     }
 });
 
@@ -1240,22 +1067,17 @@ app.patch("/api/matriculas/:id/status", (req, res) => {
 // MATRÍCULAS - EXCLUIR
 // =====================================
 
-app.delete("/api/matriculas/:id", (req, res) => {
-
+app.delete("/api/matriculas/:id", admin, (req, res) => {
     const id = Number(req.params.id);
 
-    if (!Number.isInteger(id) || id <= 0) {
-        return res.status(400).json({
-            mensagem: "ID inválido."
-        });
+    if (!validarId(id)) {
+        return res.status(400).json({ mensagem: "ID inválido." });
     }
 
     try {
-
-        const resultado = db.prepare(`
-            DELETE FROM matriculas
-            WHERE id = ?
-        `).run(id);
+        const resultado = db.prepare(
+            "DELETE FROM matriculas WHERE id = ?"
+        ).run(id);
 
         if (!resultado.changes) {
             return res.status(404).json({
@@ -1263,40 +1085,24 @@ app.delete("/api/matriculas/:id", (req, res) => {
             });
         }
 
-        res.json({
-            mensagem: "Matrícula excluída com sucesso!"
-        });
+        res.json({ mensagem: "Matrícula excluída!" });
 
     } catch (erro) {
-
-        console.error(erro);
-
-        res.status(500).json({
-            mensagem: "Erro ao excluir matrícula."
-        });
-
+        erroServidor(res, erro, "Erro ao excluir matrícula.");
     }
 });
-
-const bcrypt = require("bcryptjs");
 
 // =====================================
 // ALUNO - DEFINIR SENHA
 // =====================================
 
-app.put("/api/alunos/:id/senha", async (req, res) => {
+app.put("/api/alunos/:id/senha", admin, async (req, res) => {
     const id = Number(req.params.id);
     const { senha } = req.body;
 
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!validarId(id) || typeof senha !== "string" || senha.length < 8) {
         return res.status(400).json({
-            mensagem: "ID do aluno inválido."
-        });
-    }
-
-    if (typeof senha !== "string" || senha.length < 8) {
-        return res.status(400).json({
-            mensagem: "A senha deve ter pelo menos 8 caracteres."
+            mensagem: "Informe uma senha com pelo menos 8 caracteres."
         });
     }
 
@@ -1317,16 +1123,10 @@ app.put("/api/alunos/:id/senha", async (req, res) => {
             "UPDATE alunos SET senha = ? WHERE id = ?"
         ).run(hash, id);
 
-        res.json({
-            mensagem: "Senha do aluno cadastrada com sucesso!"
-        });
+        res.json({ mensagem: "Senha do aluno cadastrada!" });
 
     } catch (erro) {
-        console.error(erro);
-
-        res.status(500).json({
-            mensagem: "Erro ao cadastrar senha."
-        });
+        erroServidor(res, erro, "Erro ao cadastrar senha.");
     }
 });
 
@@ -1335,9 +1135,10 @@ app.put("/api/alunos/:id/senha", async (req, res) => {
 // =====================================
 
 app.post("/api/alunos/login", async (req, res) => {
-    const { matricula, senha } = req.body;
+    const matricula = texto(req.body.matricula);
+    
 
-    if (!matricula || !senha) {
+    if (!matricula || typeof senha !== "string" || !senha) {
         return res.status(400).json({
             mensagem: "Matrícula e senha são obrigatórias."
         });
@@ -1346,25 +1147,16 @@ app.post("/api/alunos/login", async (req, res) => {
     try {
         const aluno = db.prepare(`
             SELECT
-                alunos.id,
-                alunos.nome,
-                alunos.cpf,
-                alunos.telefone,
-                alunos.senha,
-                alunos.status,
-                matriculas.numero AS matricula,
-                matriculas.serie,
-                matriculas.turma,
-                matriculas.ano_letivo,
-                escolas.nome AS escola
-            FROM matriculas
-            INNER JOIN alunos
-                ON alunos.id = matriculas.aluno_id
-            INNER JOIN escolas
-                ON escolas.id = matriculas.escola_id
-            WHERE matriculas.numero = ?
-              AND matriculas.status = 'Ativa'
-        `).get(String(matricula).trim());
+                a.id, a.nome, a.cpf, a.telefone,
+                a.senha, a.status,
+                m.numero AS matricula, m.serie,
+                m.turma, m.ano_letivo,
+               const senha = req.body.senha; e.nome AS escola
+            FROM matriculas m
+            INNER JOIN alunos a ON a.id = m.aluno_id
+            INNER JOIN escolas e ON e.id = m.escola_id
+            WHERE m.numero = ? AND m.status = 'Ativa'
+        `).get(matricula);
 
         if (!aluno || aluno.status !== "Ativo" || !aluno.senha) {
             return res.status(401).json({
@@ -1372,12 +1164,15 @@ app.post("/api/alunos/login", async (req, res) => {
             });
         }
 
-        const senhaCorreta = await bcrypt.compare(
-            senha,
-            aluno.senha
-        );
+        if (!aluno.senha.startsWith("$2")) {
+            return res.status(401).json({
+                mensagem: "A senha do aluno precisa ser redefinida."
+            });
+        }
 
-        if (!senhaCorreta) {
+        const correta = await bcrypt.compare(senha, aluno.senha);
+
+        if (!correta) {
             return res.status(401).json({
                 mensagem: "Matrícula ou senha incorretas."
             });
@@ -1387,26 +1182,384 @@ app.post("/api/alunos/login", async (req, res) => {
 
         res.json({
             mensagem: "Login realizado com sucesso!",
-            aluno
+            aluno,
+            token: criarToken(aluno, "aluno")
         });
 
     } catch (erro) {
-        console.error("Erro no login do aluno:", erro);
-
-        res.status(500).json({
-            mensagem: "Erro ao realizar login."
-        });
+        erroServidor(res, erro, "Erro ao realizar login.");
     }
 });
+
+// =====================================
+// DASHBOARD
+// =====================================
+
+app.get("/api/dashboard", admin, (req, res) => {
+    try {
+        const contar = tabela => {
+            const permitidas = [
+                "usuarios", "escolas", "alunos", "matriculas"
+            ];
+
+            if (!permitidas.includes(tabela)) {
+                throw new Error("Tabela inválida.");
+            }
+
+            return db.prepare(
+                `SELECT COUNT(*) AS total FROM ${tabela}`
+            ).get().total;
+        };
+
+        const resultado = {
+            totalUsuarios: contar("usuarios"),
+            totalEscolas: contar("escolas"),
+            totalAlunos: contar("alunos"),
+            totalMatriculas: contar("matriculas")
+        };
+
+        resultado.usuariosAtivos = db.prepare(
+            "SELECT COUNT(*) AS total FROM usuarios WHERE status = 'Ativo'"
+        ).get().total;
+
+        resultado.escolasAtivas = db.prepare(
+            "SELECT COUNT(*) AS total FROM escolas WHERE status = 'ativa'"
+        ).get().total;
+
+        resultado.alunosAtivos = db.prepare(
+            "SELECT COUNT(*) AS total FROM alunos WHERE status = 'Ativo'"
+        ).get().total;
+
+        resultado.alunosInativos = db.prepare(
+            "SELECT COUNT(*) AS total FROM alunos WHERE status = 'Inativo'"
+        ).get().total;
+
+        res.json(resultado);
+
+    } catch (erro) {
+        erroServidor(res, erro, "Erro ao carregar estatísticas.");
+    }
+});
+
+// =====================================
+// CONFIGURAÇÕES - CARREGAR
+// =====================================
+
+app.get("/api/configuracoes", admin, (req, res) => {
+    try {
+        const configuracoes = db.prepare(`
+            SELECT nome, email, tema, notificacoes
+            FROM configuracoes WHERE id = 1
+        `).get();
+
+        if (!configuracoes) {
+            return res.status(404).json({
+                mensagem: "Configurações não encontradas."
+            });
+        }
+
+        res.json(configuracoes);
+
+    } catch (erro) {
+        erroServidor(res, erro, "Erro ao carregar configurações.");
+    }
+});
+
+// =====================================
+// CONFIGURAÇÕES - SALVAR
+// =====================================
+
+app.put("/api/configuracoes", admin, (req, res) => {
+    const { nome, email, tema, notificacoes } = req.body;
+
+    if (
+        !texto(nome) || !texto(email) ||
+        !["Claro", "Escuro"].includes(tema) ||
+        !["Ativadas", "Desativadas"].includes(notificacoes)
+    ) {
+        return res.status(400).json({
+            mensagem: "Preferências inválidas."
+        });
+    }
+
+    try {
+        const resultado = db.prepare(`
+            UPDATE configuracoes
+            SET nome = ?, email = ?, tema = ?, notificacoes = ?
+            WHERE id = 1
+        `).run(texto(nome), texto(email), tema, notificacoes);
+
+        if (!resultado.changes) {
+            return res.status(404).json({
+                mensagem: "Configurações não encontradas."
+            });
+        }
+
+        res.json({ mensagem: "Configurações salvas!" });
+
+    } catch (erro) {
+        erroServidor(res, erro, "Erro ao salvar configurações.");
+    }
+});
+
+// =====================================
+// BACKUP - BAIXAR
+// =====================================
+
+app.get("/api/backup", admin, async (req, res) => {
+    try {
+        const caminho = path.join(
+            pastaBackups,
+            `backup-${Date.now()}.db`
+        );
+
+        await db.backup(caminho);
+
+        res.download(caminho, "backup-sistema-escolar.db");
+
+    } catch (erro) {
+        erroServidor(res, erro, "Erro ao gerar backup.");
+    }
+});
+
+// =====================================
+// BACKUP - RESTAURAR
+// =====================================
+
+const uploadBackup = multer({
+    dest: pastaTemporaria,
+    limits: { fileSize: 50 * 1024 * 1024 }
+});
+
+app.post(
+    "/api/backup/restaurar",
+    admin,
+    uploadBackup.single("backup"),
+    async (req, res) => {
+        let temporario = req.file?.path;
+
+        try {
+            if (!req.file) {
+                return res.status(400).json({
+                    mensagem: "Selecione um arquivo de backup."
+                });
+            }
+
+            if (
+                path.extname(req.file.originalname).toLowerCase() !== ".db"
+            ) {
+                return res.status(400).json({
+                    mensagem: "Envie um arquivo .db."
+                });
+            }
+
+            const teste = new Database(temporario, {
+                readonly: true,
+                fileMustExist: true
+            });
+
+            try {
+                const integridade = teste.prepare(
+                    "PRAGMA integrity_check"
+                ).get();
+
+                if (integridade?.integrity_check !== "ok") {
+                    throw new Error("Backup corrompido.");
+                }
+
+                const tabelas = teste.prepare(`
+                    SELECT name FROM sqlite_master WHERE type = 'table'
+                `).all().map(t => t.name);
+
+                const obrigatorias = [
+                    "usuarios", "escolas", "alunos",
+                    "matriculas", "configuracoes"
+                ];
+
+                for (const tabela of obrigatorias) {
+                    if (!tabelas.includes(tabela)) {
+                        throw new Error(`Tabela ${tabela} ausente.`);
+                    }
+                }
+
+                const colunas = {
+                    usuarios: [
+                        "id", "nome", "email", "senha",
+                        "cpf", "telefone", "perfil", "escola", "status"
+                    ],
+                    escolas: [
+                        "id", "nome", "cidade", "codigo",
+                        "endereco", "telefone", "diretor", "status"
+                    ],
+                    alunos: [
+                        "id", "nome", "data_nascimento", "cpf",
+                        "sexo", "responsavel", "telefone", "endereco",
+                        "escola_id", "status", "senha"
+                    ],
+                    matriculas: [
+                        "id", "numero", "aluno_id", "escola_id",
+                        "ano_letivo", "serie", "turma",
+                        "data_matricula", "status"
+                    ],
+                    configuracoes: [
+                        "id", "nome", "email", "tema", "notificacoes"
+                    ]
+                };
+
+                for (const [tabela, campos] of Object.entries(colunas)) {
+                    const existentes = teste.prepare(
+                        `PRAGMA table_info(${tabela})`
+                    ).all().map(c => c.name);
+
+                    for (const campo of campos) {
+                        if (!existentes.includes(campo)) {
+                            throw new Error(
+                                `Coluna ${campo} ausente em ${tabela}.`
+                            );
+                        }
+                    }
+                }
+
+                if (teste.prepare(
+                    "PRAGMA foreign_key_check"
+                ).all().length) {
+                    throw new Error("Backup possui vínculos inválidos.");
+                }
+
+            } finally {
+                teste.close();
+            }
+
+            // O banco atual é preservado até a validação.
+            const caminhoSeguranca = path.join(
+                pastaBackups,
+                `seguranca-${Date.now()}.db`
+            );
+
+            await db.backup(caminhoSeguranca);
+
+            db.pragma("foreign_keys = OFF");
+
+            try {
+                db.prepare("ATTACH DATABASE ? AS backup_db").run(temporario);
+
+                try {
+                    const restaurar = db.transaction(() => {
+                        for (const tabela of [
+                            "matriculas", "alunos", "usuarios",
+                            "escolas", "configuracoes"
+                        ]) {
+                            db.exec(`DELETE FROM main.${tabela}`);
+                        }
+
+                        for (const tabela of [
+                            "escolas", "usuarios", "alunos",
+                            "matriculas", "configuracoes"
+                        ]) {
+                            const campos = colunas[tabela].join(",");
+
+                            db.exec(`
+                                INSERT INTO main.${tabela} (${campos})
+                                SELECT ${campos}
+                                FROM backup_db.${tabela}
+                            `);
+                        }
+
+                        if (db.prepare(
+                            "PRAGMA foreign_key_check"
+                        ).all().length) {
+                            throw new Error(
+                                "Relacionamentos inválidos na restauração."
+                            );
+                        }
+                    });
+
+                    restaurar();
+
+                } finally {
+                    db.exec("DETACH DATABASE backup_db");
+                }
+
+            } finally {
+                db.pragma("foreign_keys = ON");
+            }
+
+            res.json({
+                sucesso: true,
+                mensagem: "Backup restaurado com sucesso!",
+                backupSeguranca: path.basename(caminhoSeguranca)
+            });
+
+        } catch (erro) {
+            erroServidor(res, erro, erro.message || "Erro ao restaurar backup.");
+
+        } finally {
+            if (temporario && fs.existsSync(temporario)) {
+                try {
+                    fs.unlinkSync(temporario);
+                } catch (erro) {
+                    console.error("Erro ao remover arquivo temporário:", erro);
+                }
+            }
+        }
+    }
+);
+
+// =====================================
+// ROTAS NÃO ENCONTRADAS
+// =====================================
+
+app.use("/api", (req, res) => {
+    res.status(404).json({
+        mensagem: "Rota da API não encontrada."
+    });
+});
+
+// =====================================
+// ERROS
+// =====================================
+
+app.use((erro, req, res, next) => {
+    console.error("Erro na aplicação:", erro);
+
+    if (res.headersSent) return next(erro);
+
+    res.status(500).json({
+        mensagem: "Erro interno do servidor."
+    });
+});
+
+
 // =====================================
 // INICIAR SERVIDOR
 // =====================================
 
-app.listen(PORTA, () => {
-    console.log("=====================================");
-    console.log(" SISTEMA ESCOLAR");
-    console.log("=====================================");
-    console.log(`API funcionando em http://localhost:${PORTA}`);
-    console.log(`Sistema em http://localhost:${PORTA}/index.html`);
-    console.log("=====================================");
-});
+async function iniciarServidor() {
+    try {
+        console.log("Iniciando Sistema Escolar...");
+
+        await garantirAdministrador();
+
+        const servidor = app.listen(PORTA, "127.0.0.1");
+
+        servidor.on("listening", () => {
+            console.log("=====================================");
+            console.log("       SISTEMA ESCOLAR");
+            console.log("=====================================");
+            console.log(`API: http://127.0.0.1:${PORTA}`);
+            console.log(`Sistema: http://127.0.0.1:${PORTA}/index.html`);
+            console.log("PORTA ABERTA COM SUCESSO!");
+            console.log("=====================================");
+        });
+
+        servidor.on("error", (erro) => {
+            console.error("ERRO NO SERVIDOR:", erro);
+        });
+
+    } catch (erro) {
+        console.error("ERRO AO INICIAR SISTEMA:", erro);
+        process.exit(1);
+    }
+}
+
+iniciarServidor();
