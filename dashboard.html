@@ -19,40 +19,20 @@
     <aside class="sidebar">
 
         <div class="sidebar-logo">
-
             <div class="logo-icon">SE</div>
-
             <h2>Sistema Escolar</h2>
-
             <p>Gestão Escolar</p>
-
         </div>
 
         <nav class="menu">
 
-            <a href="dashboard.html" class="active">
-                🏠 Início
-            </a>
-
-            <a href="usuarios.html">
-                👥 Usuários
-            </a>
-
-            <a href="escolas.html">
-                🏫 Escolas
-            </a>
-
-            <a href="cadastro-aluno.html">
-                🎓 Alunos
-            </a>
-
-            <a href="relatorios.html">
-                📊 Relatórios
-            </a>
-
-            <a href="configuracoes.html">
-                ⚙️ Configurações
-            </a>
+            <a href="dashboard.html" class="active">🏠 Início</a>
+            <a href="usuarios.html">👥 Usuários</a>
+            <a href="escolas.html">🏫 Escolas</a>
+            <a href="alunos.html">🎓 Alunos</a>
+            <a href="matriculas.html">📋 Matrículas</a>
+            <a href="relatorios.html">📊 Relatórios</a>
+            <a href="configuracoes.html">⚙️ Configurações</a>
 
         </nav>
 
@@ -65,19 +45,14 @@
 
     </aside>
 
-
     <!-- CONTEÚDO PRINCIPAL -->
     <main class="content">
 
-        <!-- TOPO -->
         <header class="topbar">
 
             <div>
-
                 <h1>Dashboard</h1>
-
                 <p>Visão geral do Sistema Escolar</p>
-
             </div>
 
             <div class="user">
@@ -86,189 +61,128 @@
 
         </header>
 
-
         <!-- INDICADORES -->
         <section class="cards">
 
             <div class="card">
-
                 <div class="card-icon">👥</div>
-
                 <div>
                     <h3>Total de Usuários</h3>
                     <strong id="totalUsuarios">0</strong>
                 </div>
-
             </div>
 
-
             <div class="card">
-
                 <div class="card-icon">🏫</div>
-
                 <div>
                     <h3>Total de Escolas</h3>
                     <strong id="totalEscolas">0</strong>
                 </div>
-
             </div>
 
-
             <div class="card">
-
                 <div class="card-icon">🎓</div>
-
                 <div>
                     <h3>Total de Alunos</h3>
                     <strong id="totalAlunos">0</strong>
                 </div>
-
             </div>
 
-
             <div class="card">
-
                 <div class="card-icon">✅</div>
-
                 <div>
                     <h3>Usuários Ativos</h3>
                     <strong id="usuariosAtivos">0</strong>
                 </div>
-
             </div>
 
-
             <div class="card">
-
                 <div class="card-icon">🏫</div>
-
                 <div>
                     <h3>Escolas Ativas</h3>
                     <strong id="escolasAtivas">0</strong>
                 </div>
-
             </div>
 
-
             <div class="card">
-
                 <div class="card-icon">🎓</div>
-
                 <div>
                     <h3>Alunos Ativos</h3>
                     <strong id="alunosAtivos">0</strong>
                 </div>
-
             </div>
 
-
             <div class="card">
-
                 <div class="card-icon">⏸️</div>
-
                 <div>
                     <h3>Alunos Inativos</h3>
                     <strong id="alunosInativos">0</strong>
                 </div>
-
             </div>
 
         </section>
-
 
         <!-- BOAS-VINDAS -->
         <section class="panel">
 
             <div class="panel-header">
-
                 <div>
-
                     <h2>Bem-vindo ao Sistema Escolar</h2>
-
                     <p>
                         Utilize o menu lateral para acessar
                         as funcionalidades do sistema.
                     </p>
-
                 </div>
-
             </div>
 
         </section>
-
 
         <!-- ACESSO RÁPIDO -->
         <section class="panel">
 
             <div class="panel-header">
-
                 <div>
-
                     <h2>Acesso rápido</h2>
-
-                    <p>
-                        Acesse rapidamente as principais áreas.
-                    </p>
-
+                    <p>Acesse rapidamente as principais áreas.</p>
                 </div>
-
             </div>
-
 
             <div class="quick-actions">
 
                 <a href="usuarios.html" class="quick-card">
-
                     <span>👥</span>
-
                     <strong>Usuários</strong>
-
                     <small>Gerenciar usuários</small>
-
                 </a>
-
 
                 <a href="escolas.html" class="quick-card">
-
                     <span>🏫</span>
-
                     <strong>Escolas</strong>
-
                     <small>Gerenciar escolas</small>
-
                 </a>
 
-
-                <a href="cadastro-aluno.html" class="quick-card">
-
+                <a href="alunos.html" class="quick-card">
                     <span>🎓</span>
-
                     <strong>Alunos</strong>
-
                     <small>Gerenciar alunos</small>
-
                 </a>
 
+                <a href="matriculas.html" class="quick-card">
+                    <span>📋</span>
+                    <strong>Matrículas</strong>
+                    <small>Gerenciar matrículas</small>
+                </a>
 
                 <a href="relatorios.html" class="quick-card">
-
                     <span>📊</span>
-
                     <strong>Relatórios</strong>
-
                     <small>Visualizar relatórios</small>
-
                 </a>
 
-
                 <a href="configuracoes.html" class="quick-card">
-
                     <span>⚙️</span>
-
                     <strong>Configurações</strong>
-
                     <small>Configurar sistema</small>
-
                 </a>
 
             </div>
@@ -279,65 +193,65 @@
 
 </div>
 
-
-<!-- JAVASCRIPT -->
 <script src="script.js"></script>
 
+<!-- ATUALIZAR DADOS DO DASHBOARD -->
+
+
 <script>
-
 async function atualizarDashboard() {
-
     try {
+        const token = localStorage.getItem("token") ||
+                      sessionStorage.getItem("token");
 
-        const resposta = await fetch("/api/dashboard");
+        if (!token) {
+            throw new Error("Token não encontrado. Faça login novamente.");
+        }
+
+        const resposta = await fetch("/api/dashboard", {
+            method: "GET",
+            headers: {
+                "Authorization": `Bearer ${token}`
+            }
+        });
 
         if (!resposta.ok) {
-            throw new Error("Não foi possível buscar os dados.");
+            throw new Error("Erro HTTP: " + resposta.status);
         }
 
         const dados = await resposta.json();
 
-        document.getElementById("totalUsuarios").textContent =
-            dados.totalUsuarios;
+        const indicadores = {
+            totalUsuarios: dados.totalUsuarios,
+            usuariosAtivos: dados.usuariosAtivos,
+            totalEscolas: dados.totalEscolas,
+            escolasAtivas: dados.escolasAtivas,
+            totalAlunos: dados.totalAlunos,
+            alunosAtivos: dados.alunosAtivos,
+            alunosInativos: dados.alunosInativos
+        };
 
-        document.getElementById("usuariosAtivos").textContent =
-            dados.usuariosAtivos;
+        for (const [id, valor] of Object.entries(indicadores)) {
+            const elemento = document.getElementById(id);
 
-        document.getElementById("totalEscolas").textContent =
-            dados.totalEscolas;
-
-        document.getElementById("escolasAtivas").textContent =
-            dados.escolasAtivas;
-
-        document.getElementById("totalAlunos").textContent =
-            dados.totalAlunos;
-
-        document.getElementById("alunosAtivos").textContent =
-            dados.alunosAtivos;
-
-        document.getElementById("alunosInativos").textContent =
-            dados.alunosInativos;
+            if (elemento) {
+                elemento.textContent = valor ?? 0;
+            }
+        }
 
         console.log("Dashboard atualizado com sucesso!");
 
     } catch (erro) {
-
         console.error("Erro ao atualizar Dashboard:", erro);
 
-        alert(
-            "Não foi possível carregar os dados. Verifique se o servidor está funcionando."
-        );
-
+        alert("Não foi possível carregar os dados: " + erro.message);
     }
-
 }
 
-document.addEventListener(
-    "DOMContentLoaded",
-    atualizarDashboard
-);
-
+document.addEventListener("DOMContentLoaded", atualizarDashboard);
 </script>
 
+</body>
+</html>
 </body>
 </html>

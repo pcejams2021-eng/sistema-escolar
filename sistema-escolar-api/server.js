@@ -127,6 +127,7 @@ function verificarToken(token) {
 
 function autenticar(req, res, next) {
     const cabecalho = req.headers.authorization || "";
+
     const token = cabecalho.startsWith("Bearer ")
         ? cabecalho.slice(7)
         : "";
@@ -139,19 +140,8 @@ function autenticar(req, res, next) {
         });
     }
 
-    const usuario = db.prepare(`
-        SELECT id, nome, email, perfil, status
-        FROM usuarios
-        WHERE id = ?
-    `).get(dados.id);
+    req.usuario = dados;
 
-    if (!usuario || usuario.status !== "Ativo") {
-        return res.status(401).json({
-            mensagem: "Usuário inválido ou inativo."
-        });
-    }
-
-    req.usuario = usuario;
     next();
 }
 
@@ -1130,13 +1120,14 @@ app.put("/api/alunos/:id/senha", admin, async (req, res) => {
     }
 });
 
+
 // =====================================
 // ALUNO - LOGIN
 // =====================================
 
 app.post("/api/alunos/login", async (req, res) => {
     const matricula = texto(req.body.matricula);
-    
+    const senha = req.body.senha;
 
     if (!matricula || typeof senha !== "string" || !senha) {
         return res.status(400).json({
@@ -1151,7 +1142,7 @@ app.post("/api/alunos/login", async (req, res) => {
                 a.senha, a.status,
                 m.numero AS matricula, m.serie,
                 m.turma, m.ano_letivo,
-               const senha = req.body.senha; e.nome AS escola
+                e.nome AS escola
             FROM matriculas m
             INNER JOIN alunos a ON a.id = m.aluno_id
             INNER JOIN escolas e ON e.id = m.escola_id
@@ -1190,7 +1181,6 @@ app.post("/api/alunos/login", async (req, res) => {
         erroServidor(res, erro, "Erro ao realizar login.");
     }
 });
-
 // =====================================
 // DASHBOARD
 // =====================================
@@ -1230,12 +1220,24 @@ app.get("/api/dashboard", admin, (req, res) => {
             "SELECT COUNT(*) AS total FROM alunos WHERE status = 'Ativo'"
         ).get().total;
 
-        resultado.alunosInativos = db.prepare(
-            "SELECT COUNT(*) AS total FROM alunos WHERE status = 'Inativo'"
-        ).get().total;
+       resultado.alunosInativos = db.prepare(
+    "SELECT COUNT(*) AS total FROM alunos WHERE status = 'Inativo'"
+).get().total;
 
-        res.json(resultado);
+// MATRÍCULAS
+resultado.matriculasAtivas = db.prepare(
+    "SELECT COUNT(*) AS total FROM matriculas WHERE status = 'Ativa'"
+).get().total;
 
+resultado.matriculasTransferidas = db.prepare(
+    "SELECT COUNT(*) AS total FROM matriculas WHERE status = 'Transferida'"
+).get().total;
+
+resultado.matriculasCanceladas = db.prepare(
+    "SELECT COUNT(*) AS total FROM matriculas WHERE status = 'Cancelada'"
+).get().total;
+
+res.json(resultado);
     } catch (erro) {
         erroServidor(res, erro, "Erro ao carregar estatísticas.");
     }
@@ -1336,8 +1338,33 @@ app.post(
     admin,
     uploadBackup.single("backup"),
     async (req, res) => {
-        let temporario = req.file?.path;
+        
+    const colunas = {
+        usuarios: [
+            "id", "nome", "email", "senha",
+            "cpf", "telefone", "perfil", "escola", "status"
+        ],
+        escolas: [
+            "id", "nome", "cidade", "codigo",
+            "endereco", "telefone", "diretor", "status"
+        ],
+        alunos: [
+            "id", "nome", "data_nascimento", "cpf",
+            "sexo", "responsavel", "telefone", "endereco",
+            "escola_id", "status", "senha"
+        ],
+        matriculas: [
+            "id", "numero", "aluno_id", "escola_id",
+            "ano_letivo", "serie", "turma",
+            "data_matricula", "status"
+        ],
+        configuracoes: [
+            "id", "nome", "email", "tema", "notificacoes"
+        ]
+    };
 
+    let temporario = req.file?.path;
+        
         try {
             if (!req.file) {
                 return res.status(400).json({
@@ -1352,7 +1379,7 @@ app.post(
                     mensagem: "Envie um arquivo .db."
                 });
             }
-
+           
             const teste = new Database(temporario, {
                 readonly: true,
                 fileMustExist: true
@@ -1382,29 +1409,7 @@ app.post(
                     }
                 }
 
-                const colunas = {
-                    usuarios: [
-                        "id", "nome", "email", "senha",
-                        "cpf", "telefone", "perfil", "escola", "status"
-                    ],
-                    escolas: [
-                        "id", "nome", "cidade", "codigo",
-                        "endereco", "telefone", "diretor", "status"
-                    ],
-                    alunos: [
-                        "id", "nome", "data_nascimento", "cpf",
-                        "sexo", "responsavel", "telefone", "endereco",
-                        "escola_id", "status", "senha"
-                    ],
-                    matriculas: [
-                        "id", "numero", "aluno_id", "escola_id",
-                        "ano_letivo", "serie", "turma",
-                        "data_matricula", "status"
-                    ],
-                    configuracoes: [
-                        "id", "nome", "email", "tema", "notificacoes"
-                    ]
-                };
+                
 
                 for (const [tabela, campos] of Object.entries(colunas)) {
                     const existentes = teste.prepare(

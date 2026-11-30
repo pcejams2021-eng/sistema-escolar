@@ -129,24 +129,17 @@
                 <table>
 
                     <thead>
-
-                        <tr>
-
-                            <th>Nome da Escola</th>
-
-                            <th>Código</th>
-
-                            <th>Diretor(a)</th>
-
-                            <th>Telefone</th>
-
-                            <th>Status</th>
-
-                            <th>Ações</th>
-
-                        </tr>
-
-                    </thead>
+    <tr>
+        <th>Nome da Escola</th>
+        <th>Código</th>
+        <th>Cidade</th>
+        <th>Endereço</th>
+        <th>Diretor(a)</th>
+        <th>Telefone</th>
+        <th>Status</th>
+        <th>Ações</th>
+    </tr>
+</thead>
 
 
                     <tbody id="tabelaEscolas">
@@ -166,37 +159,58 @@
 
     <script>
 
-        // ===============================
-        // CARREGAR ESCOLAS
-        // ===============================
+      
+// ===============================
+// CARREGAR ESCOLAS
+// ===============================
 
-       
 async function carregarEscolas() {
 
     const tabela = document.getElementById("tabelaEscolas");
 
     tabela.innerHTML = `
         <tr>
-            <td colspan="7">Carregando escolas...</td>
+            <td colspan="8">Carregando escolas...</td>
         </tr>
     `;
 
     try {
 
-        const resposta = await fetch("/api/escolas");
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+            alert("Sua sessão expirou. Faça login novamente.");
+            window.location.href = "index.html";
+            return;
+        }
+
+        const resposta = await fetch("/api/escolas", {
+            headers: {
+                "Authorization": `Bearer ${token}`
+            }
+        });
+
+        if (resposta.status === 401) {
+            localStorage.removeItem("token");
+            alert("Sua sessão expirou. Faça login novamente.");
+            window.location.href = "index.html";
+            return;
+        }
 
         if (!resposta.ok) {
-            throw new Error("Erro ao carregar escolas.");
+            throw new Error("Erro ao buscar escolas.");
         }
 
         const escolas = await resposta.json();
 
+        console.log("DADOS DAS ESCOLAS:", escolas);
+
         tabela.innerHTML = "";
 
-        if (escolas.length === 0) {
+        if (!Array.isArray(escolas) || escolas.length === 0) {
             tabela.innerHTML = `
                 <tr>
-                    <td colspan="7">Nenhuma escola cadastrada.</td>
+                    <td colspan="8">Nenhuma escola cadastrada.</td>
                 </tr>
             `;
             return;
@@ -206,16 +220,17 @@ async function carregarEscolas() {
 
             const linha = document.createElement("tr");
 
-            const campos = [
+            const colunas = [
                 escola.nome,
                 escola.codigo,
+                escola.cidade,
                 escola.endereco,
-                escola.telefone,
                 escola.diretor,
+                escola.telefone,
                 escola.status
             ];
 
-            campos.forEach(function(valor) {
+            colunas.forEach(function(valor) {
                 const coluna = document.createElement("td");
                 coluna.textContent = valor || "Não informado";
                 linha.appendChild(coluna);
@@ -241,17 +256,18 @@ async function carregarEscolas() {
             colunaAcoes.appendChild(botaoExcluir);
 
             linha.appendChild(colunaAcoes);
+
             tabela.appendChild(linha);
 
         });
 
     } catch (erro) {
 
-        console.error(erro);
+        console.error("Erro ao carregar escolas:", erro);
 
         tabela.innerHTML = `
             <tr>
-                <td colspan="7">
+                <td colspan="8">
                     Erro ao carregar escolas.
                 </td>
             </tr>
@@ -259,25 +275,21 @@ async function carregarEscolas() {
     }
 }
 
-
         
 // ===============================
 // EDITAR ESCOLA
 // ===============================
 
+
 async function editarEscola(id) {
-
     const novoNome = prompt("Digite o novo nome da escola:");
-
     if (novoNome === null) return;
-
-    if (novoNome.trim() === "") {
-        alert("O nome não pode ficar vazio.");
-        return;
-    }
 
     const novoCodigo = prompt("Digite o código da escola:");
     if (novoCodigo === null) return;
+
+    const novaCidade = prompt("Digite a cidade da escola:");
+    if (novaCidade === null) return;
 
     const novoEndereco = prompt("Digite o endereço da escola:");
     if (novoEndereco === null) return;
@@ -289,12 +301,12 @@ async function editarEscola(id) {
     if (novoDiretor === null) return;
 
     const novoStatus = prompt("Digite o status: ativa ou inativa");
-
     if (novoStatus === null) return;
 
     const dados = {
         nome: novoNome.trim(),
         codigo: novoCodigo.trim(),
+        cidade: novaCidade.trim(),
         endereco: novoEndereco.trim(),
         telefone: novoTelefone.trim(),
         diretor: novoDiretor.trim(),
@@ -302,11 +314,11 @@ async function editarEscola(id) {
     };
 
     try {
-
         const resposta = await fetch(`/api/escolas/${id}`, {
             method: "PUT",
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${localStorage.getItem("token")}`
             },
             body: JSON.stringify(dados)
         });
@@ -314,28 +326,25 @@ async function editarEscola(id) {
         const resultado = await resposta.json();
 
         if (!resposta.ok) {
-            throw new Error(resultado.mensagem);
+            throw new Error(resultado.mensagem || "Erro ao editar escola.");
         }
 
         alert("Escola atualizada com sucesso!");
-
         carregarEscolas();
 
     } catch (erro) {
-
+        console.error(erro);
         alert(erro.message || "Erro ao editar escola.");
-
     }
 }
-
 
        
 // ===============================
 // EXCLUIR ESCOLA
 // ===============================
 
-async function excluirEscola(id) {
 
+async function excluirEscola(id) {
     const confirmar = confirm(
         "Deseja realmente excluir esta escola?"
     );
@@ -343,39 +352,65 @@ async function excluirEscola(id) {
     if (!confirmar) return;
 
     try {
-
-        const resposta = await fetch(
-            `/api/escolas/${id}`,
-            {
-                method: "DELETE"
+        const resposta = await fetch(`/api/escolas/${id}`, {
+            method: "DELETE",
+            headers: {
+                "Authorization": `Bearer ${localStorage.getItem("token")}`
             }
-        );
+        });
 
         const dados = await resposta.json();
 
         if (!resposta.ok) {
-            throw new Error(dados.mensagem);
+            throw new Error(dados.mensagem || "Erro ao excluir escola.");
         }
 
         alert("Escola excluída com sucesso!");
-
         carregarEscolas();
 
     } catch (erro) {
-
         console.error(erro);
-
         alert(erro.message || "Erro ao excluir escola.");
-
     }
 }
+// ===============================
+// NOVA ESCOLA
+// ===============================
 
+function novaEscola() {
+    window.location.href = "cadastro-escola.html";
+}
 
+// ===============================
+// CARREGAR AO ABRIR A PÁGINA
+// ===============================
+
+carregarEscolas();
         // ===============================
         // CARREGAR AO ABRIR A PÁGINA
         // ===============================
 
         carregarEscolas();
+        function pesquisarEscola() {
+
+    const pesquisa = document
+        .getElementById("pesquisaEscola")
+        .value.toLowerCase();
+
+    const linhas = document.querySelectorAll(
+        "#tabelaEscolas tr"
+    );
+
+    linhas.forEach(function(linha) {
+
+        const texto = linha.textContent.toLowerCase();
+
+        linha.style.display =
+            texto.includes(pesquisa) ? "" : "none";
+
+    });
+
+}
 
     </script>
 

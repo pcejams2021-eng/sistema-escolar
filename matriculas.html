@@ -31,7 +31,9 @@
             <a href="configuracoes.html">⚙️ Configurações</a>
         </nav>
 
-        <button class="logout" onclick="sair()">Sair</button>
+        <button class="logout" onclick="window.location.href='index.html'">
+            Sair
+        </button>
 
     </aside>
 
@@ -39,19 +41,12 @@
 
         <header class="topbar">
             <div>
-                <h1>Matrículas</h1>
-                <p>Gerenciamento de matrículas escolares</p>
+                <h1>Gerenciamento de Matrículas</h1>
+                <p>Cadastro e controle das matrículas escolares</p>
             </div>
 
-            <div class="user">👤 Administrador</div>
+            <div class="user">🎓 Sistema Escolar</div>
         </header>
-
-        <section class="page-header">
-            <div>
-                <h2>Gestão de Matrículas</h2>
-                <p>Cadastre, consulte e gerencie as matrículas dos alunos.</p>
-            </div>
-        </section>
 
         <!-- INDICADORES -->
 
@@ -95,64 +90,56 @@
 
         <section class="panel">
 
-            <h2 id="tituloFormulario">➕ Nova Matrícula</h2>
+            <div class="panel-header">
+                <div>
+                    <h2 id="tituloFormulario">➕ Nova Matrícula</h2>
+                    <p>Preencha os dados da matrícula</p>
+                </div>
+            </div>
 
             <form id="matriculaForm">
 
                 <input type="hidden" id="matriculaId">
 
-                <div class="form-group">
-                    <label for="aluno_id">Aluno</label>
-                    <select id="aluno_id" required>
-                        <option value="">Carregando alunos...</option>
-                    </select>
-                </div>
+                <div class="cards">
 
-                <div class="form-group">
-                    <label for="escola_id">Escola</label>
-                    <select id="escola_id" required>
-                        <option value="">Selecione a escola</option>
-                    </select>
-                </div>
+                    <div class="form-group">
+                        <label for="aluno_id">Aluno</label>
+                        <select id="aluno_id" required>
+                            <option value="">Carregando alunos...</option>
+                        </select>
+                    </div>
 
-                <div class="form-group">
-                    <label for="ano_letivo">Ano letivo</label>
-                    <input
-                        type="number"
-                        id="ano_letivo"
-                        min="2000"
-                        max="2100"
-                        required
-                    >
-                </div>
+                    <div class="form-group">
+                        <label for="escola_id">Escola</label>
+                        <select id="escola_id" required>
+                            <option value="">Selecione a escola</option>
+                        </select>
+                    </div>
 
-                <div class="form-group">
-                    <label for="serie">Série</label>
-                    <input
-                        type="text"
-                        id="serie"
-                        placeholder="Ex.: 5º Ano"
-                        required
-                    >
-                </div>
+                    <div class="form-group">
+                        <label for="ano_letivo">Ano letivo</label>
+                        <input type="number" id="ano_letivo"
+                            min="2000" max="2100" required>
+                    </div>
 
-                <div class="form-group">
-                    <label for="turma">Turma</label>
-                    <input
-                        type="text"
-                        id="turma"
-                        placeholder="Ex.: A"
-                        required
-                    >
-                </div>
+                    <div class="form-group">
+                        <label for="serie">Série</label>
+                        <input type="text" id="serie"
+                            placeholder="Ex.: 5º Ano" required>
+                    </div>
 
-                <div class="form-group">
-                    <label for="data_matricula">Data da matrícula</label>
-                    <input
-                        type="date"
-                        id="data_matricula"
-                        required
-                    >
+                    <div class="form-group">
+                        <label for="turma">Turma</label>
+                        <input type="text" id="turma"
+                            placeholder="Ex.: A" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="data_matricula">Data da matrícula</label>
+                        <input type="date" id="data_matricula" required>
+                    </div>
+
                 </div>
 
                 <div class="form-actions">
@@ -161,9 +148,7 @@
                         💾 Salvar Matrícula
                     </button>
 
-                    <button
-                        type="button"
-                        class="save-button"
+                    <button type="button" class="save-button"
                         onclick="limparFormulario()">
                         Limpar
                     </button>
@@ -176,20 +161,21 @@
 
         </section>
 
-        <!-- PESQUISA E LISTAGEM -->
+        <!-- LISTAGEM -->
 
         <section class="panel">
 
-            <h2>📋 Matrículas Cadastradas</h2>
+            <div class="panel-header">
+                <div>
+                    <h2>📋 Matrículas Cadastradas</h2>
+                    <p>Consulte e gerencie as matrículas</p>
+                </div>
+            </div>
 
             <div class="form-group">
-                <label for="pesquisa">Pesquisar matrícula</label>
-
-                <input
-                    type="search"
-                    id="pesquisa"
+                <input type="search" id="pesquisa"
                     placeholder="Pesquisar por aluno, escola ou número..."
-                >
+                    style="width:100%; margin-bottom:20px;">
             </div>
 
             <div style="overflow-x:auto;">
@@ -228,21 +214,35 @@
 
 </div>
 
-<script src="script.js"></script>
-
 <script>
 
-// =====================================
-// ELEMENTOS E DADOS
-// =====================================
+const API = "/api";
+function obterCabecalhos(json = false) {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        window.location.href = "index.html";
+        throw new Error("Faça login novamente.");
+    }
+
+    const headers = {
+        "Authorization": `Bearer ${token}`
+    };
+
+    if (json) {
+        headers["Content-Type"] = "application/json";
+    }
+
+    return headers;
+}
 
 const formulario = document.getElementById("matriculaForm");
+const campoMensagem = document.getElementById("mensagem");
+const lista = document.getElementById("listaMatriculas");
 
 let matriculas = [];
 let alunos = [];
 let escolas = [];
-
-const campoMensagem = document.getElementById("mensagem");
 
 // =====================================
 // CARREGAR ALUNOS
@@ -250,7 +250,9 @@ const campoMensagem = document.getElementById("mensagem");
 
 async function carregarAlunos() {
 
-    const resposta = await fetch("/api/alunos");
+    const resposta = await fetch(`${API}/alunos`, {
+    headers: obterCabecalhos()
+});
 
     if (!resposta.ok) {
         throw new Error("Erro ao carregar alunos.");
@@ -260,7 +262,8 @@ async function carregarAlunos() {
 
     const select = document.getElementById("aluno_id");
 
-    select.innerHTML = '<option value="">Selecione o aluno</option>';
+    select.innerHTML =
+        '<option value="">Selecione o aluno</option>';
 
     alunos.forEach(aluno => {
 
@@ -281,7 +284,9 @@ async function carregarAlunos() {
 
 async function carregarEscolas() {
 
-    const resposta = await fetch("/api/escolas");
+    const resposta = await fetch(`${API}/escolas`, {
+    headers: obterCabecalhos()
+});
 
     if (!resposta.ok) {
         throw new Error("Erro ao carregar escolas.");
@@ -291,10 +296,13 @@ async function carregarEscolas() {
 
     const select = document.getElementById("escola_id");
 
-    select.innerHTML = '<option value="">Selecione a escola</option>';
+    select.innerHTML =
+        '<option value="">Selecione a escola</option>';
 
     escolas
-        .filter(escola => escola.status === "ativa")
+        .filter(escola =>
+            String(escola.status).toLowerCase() === "ativa"
+        )
         .forEach(escola => {
 
             const option = document.createElement("option");
@@ -314,7 +322,9 @@ async function carregarEscolas() {
 
 async function carregarMatriculas() {
 
-    const resposta = await fetch("/api/matriculas");
+    const resposta = await fetch(`${API}/matriculas`, {
+    headers: obterCabecalhos()
+});
 
     if (!resposta.ok) {
         throw new Error("Erro ao carregar matrículas.");
@@ -353,22 +363,21 @@ function atualizarIndicadores() {
 
 function mostrarMatriculas() {
 
-    const tabela = document.getElementById("listaMatriculas");
-
     const busca = document.getElementById("pesquisa")
         .value.trim().toLowerCase();
 
-    tabela.innerHTML = "";
+    lista.innerHTML = "";
 
     const filtradas = matriculas.filter(m => {
 
         return [
             m.numero,
+            m.id,
             m.nome_aluno,
             m.nome_escola,
             m.serie,
             m.turma,
-            String(m.ano_letivo)
+            m.ano_letivo
         ].some(valor =>
             String(valor || "").toLowerCase().includes(busca)
         );
@@ -377,14 +386,13 @@ function mostrarMatriculas() {
 
     if (filtradas.length === 0) {
 
-        tabela.innerHTML = `
+        lista.innerHTML = `
             <tr>
                 <td colspan="9">Nenhuma matrícula encontrada.</td>
             </tr>
         `;
 
         return;
-
     }
 
     filtradas.forEach(m => {
@@ -392,7 +400,7 @@ function mostrarMatriculas() {
         const linha = document.createElement("tr");
 
         const valores = [
-            m.numero,
+            m.numero ?? m.id,
             m.nome_aluno,
             m.nome_escola,
             m.ano_letivo,
@@ -406,7 +414,7 @@ function mostrarMatriculas() {
 
             const celula = document.createElement("td");
 
-            celula.textContent = valor ?? "";
+            celula.textContent = valor ?? "-";
 
             linha.appendChild(celula);
 
@@ -415,19 +423,16 @@ function mostrarMatriculas() {
         const acoes = document.createElement("td");
 
         const editar = document.createElement("button");
-
         editar.type = "button";
         editar.textContent = "✏️ Editar";
         editar.onclick = () => editarMatricula(m.id);
 
         const status = document.createElement("button");
-
         status.type = "button";
         status.textContent = "🔄 Status";
         status.onclick = () => alterarStatus(m);
 
         const excluir = document.createElement("button");
-
         excluir.type = "button";
         excluir.textContent = "🗑️ Excluir";
         excluir.onclick = () => excluirMatricula(m.id);
@@ -436,7 +441,7 @@ function mostrarMatriculas() {
 
         linha.appendChild(acoes);
 
-        tabela.appendChild(linha);
+        lista.appendChild(linha);
 
     });
 
@@ -446,24 +451,19 @@ function mostrarMatriculas() {
 // SALVAR MATRÍCULA
 // =====================================
 
-formulario.addEventListener("submit", async function(event) {
+formulario.addEventListener("submit", async function(evento) {
 
-    event.preventDefault();
+    evento.preventDefault();
 
     const id = document.getElementById("matriculaId").value;
 
     const dados = {
 
         aluno_id: document.getElementById("aluno_id").value,
-
         escola_id: document.getElementById("escola_id").value,
-
         ano_letivo: document.getElementById("ano_letivo").value,
-
         serie: document.getElementById("serie").value.trim(),
-
         turma: document.getElementById("turma").value.trim(),
-
         data_matricula:
             document.getElementById("data_matricula").value
 
@@ -472,14 +472,10 @@ formulario.addEventListener("submit", async function(event) {
     try {
 
         const resposta = await fetch(
-            id ? `/api/matriculas/${id}` : "/api/matriculas",
+            id ? `${API}/matriculas/${id}` : `${API}/matriculas`,
             {
                 method: id ? "PUT" : "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
+               headers: obterCabecalhos(true),
                 body: JSON.stringify(dados)
             }
         );
@@ -487,13 +483,14 @@ formulario.addEventListener("submit", async function(event) {
         const resultado = await resposta.json();
 
         if (!resposta.ok) {
-            throw new Error(resultado.mensagem);
+            throw new Error(resultado.mensagem || "Erro ao salvar matrícula.");
         }
 
         campoMensagem.textContent = resultado.mensagem;
         campoMensagem.style.color = "green";
 
         limparFormulario();
+
         await carregarMatriculas();
 
     } catch (erro) {
@@ -511,7 +508,7 @@ formulario.addEventListener("submit", async function(event) {
 
 function editarMatricula(id) {
 
-    const m = matriculas.find(item => item.id === id);
+    const m = matriculas.find(item => String(item.id) === String(id));
 
     if (!m) return;
 
@@ -521,8 +518,7 @@ function editarMatricula(id) {
     document.getElementById("ano_letivo").value = m.ano_letivo;
     document.getElementById("serie").value = m.serie;
     document.getElementById("turma").value = m.turma;
-    document.getElementById("data_matricula").value =
-        m.data_matricula;
+    document.getElementById("data_matricula").value = m.data_matricula;
 
     document.getElementById("tituloFormulario").textContent =
         "✏️ Editar Matrícula";
@@ -546,28 +542,28 @@ async function alterarStatus(m) {
 
     if (novoStatus === null) return;
 
-    if (!opcoes.includes(novoStatus)) {
-        alert("Status inválido.");
+    if (!opcoes.includes(novoStatus.trim())) {
+        alert("Status inválido. Digite exatamente: Ativa, Transferida ou Cancelada.");
         return;
     }
 
     try {
 
         const resposta = await fetch(
-            `/api/matriculas/${m.id}/status`,
+            `${API}/matriculas/${m.id}/status`,
             {
                 method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({ status: novoStatus })
+               headers: obterCabecalhos(true),
+                body: JSON.stringify({
+                    status: novoStatus.trim()
+                })
             }
         );
 
         const resultado = await resposta.json();
 
         if (!resposta.ok) {
-            throw new Error(resultado.mensagem);
+            throw new Error(resultado.mensagem || "Erro ao alterar status.");
         }
 
         await carregarMatriculas();
@@ -588,21 +584,24 @@ async function alterarStatus(m) {
 
 async function excluirMatricula(id) {
 
-    if (!confirm("Deseja realmente excluir esta matrícula?")) {
+    if (!confirm("Tem certeza que deseja excluir esta matrícula?")) {
         return;
     }
 
     try {
 
         const resposta = await fetch(
-            `/api/matriculas/${id}`,
-            { method: "DELETE" }
-        );
+    `${API}/matriculas/${id}`,
+    {
+        method: "DELETE",
+        headers: obterCabecalhos()
+    }
+);
 
         const resultado = await resposta.json();
 
         if (!resposta.ok) {
-            throw new Error(resultado.mensagem);
+            throw new Error(resultado.mensagem || "Erro ao excluir matrícula.");
         }
 
         campoMensagem.textContent = resultado.mensagem;
@@ -669,7 +668,7 @@ async function inicializar() {
         campoMensagem.textContent = erro.message;
         campoMensagem.style.color = "red";
 
-        document.getElementById("listaMatriculas").innerHTML = `
+        lista.innerHTML = `
             <tr>
                 <td colspan="9">
                     Não foi possível carregar os dados.

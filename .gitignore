@@ -1,1 +1,13 @@
 sistema-escolar-api/*.db
+.env
+.env.*
+node_modules/
+sistema-escolar-api/*.db
+backups/
+*.db
+*.db
+*.db-shm
+*.db-wal
+backups/
+node_modules/
+.env

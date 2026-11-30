@@ -241,207 +241,119 @@
 
 <script src="script.js"></script>
 
-<script>
 
-// =====================================
-// CARREGAR ESCOLAS DO BANCO
-// =====================================
+
+<script>
+function obterToken() {
+    return localStorage.getItem("token") ||
+           sessionStorage.getItem("token");
+}
 
 async function carregarEscolas() {
-
-    const campoEscola =
-        document.getElementById("escola");
+    const campoEscola = document.getElementById("escola");
 
     try {
+        const token = obterToken();
 
-        const resposta =
-            await fetch("/api/escolas");
+        if (!token) {
+            throw new Error("Sessão não encontrada. Faça login novamente.");
+        }
+
+        const resposta = await fetch("/api/escolas", {
+            headers: {
+                "Authorization": `Bearer ${token}`
+            }
+        });
 
         if (!resposta.ok) {
-            throw new Error("Erro ao carregar escolas.");
+            throw new Error("Erro HTTP: " + resposta.status);
         }
 
         const escolas = await resposta.json();
 
-        campoEscola.innerHTML = `
-            <option value="">
-                Selecione uma escola
-            </option>
-        `;
+        campoEscola.innerHTML =
+            '<option value="">Selecione uma escola</option>';
 
-        escolas.forEach(function(escola) {
-
-            const opcao =
-                document.createElement("option");
-
+        escolas.forEach(escola => {
+            const opcao = document.createElement("option");
             opcao.value = escola.nome;
             opcao.textContent = escola.nome;
-
             campoEscola.appendChild(opcao);
-
         });
 
-        if (escolas.length === 0) {
-
-            campoEscola.innerHTML = `
-                <option value="">
-                    Nenhuma escola cadastrada
-                </option>
-            `;
-
-        }
-
     } catch (erro) {
+        console.error("Erro ao carregar escolas:", erro);
+        campoEscola.innerHTML =
+            '<option value="">Erro ao carregar escolas</option>';
 
-        console.error(erro);
-
-        campoEscola.innerHTML = `
-            <option value="">
-                Erro ao carregar escolas
-            </option>
-        `;
-
-        alert(
-            "Não foi possível carregar as escolas. " +
-            "Verifique se o servidor está funcionando."
-        );
-
+        alert("Erro ao carregar escolas: " + erro.message);
     }
-
 }
-
-
-// =====================================
-// CADASTRAR USUÁRIO
-// =====================================
 
 document.getElementById("cadastroForm")
 .addEventListener("submit", async function(event) {
-
     event.preventDefault();
 
-    const nome =
-        document.getElementById("nome").value.trim();
+    const nome = document.getElementById("nome").value.trim();
+    const email = document.getElementById("emailUsuario").value.trim();
+    const cpf = document.getElementById("cpf").value.trim();
+    const telefone = document.getElementById("telefone").value.trim();
+    const perfil = document.getElementById("perfil").value;
+    const escola = document.getElementById("escola").value;
+    const senha = document.getElementById("senhaUsuario").value;
+    const confirmarSenha = document.getElementById("confirmarSenha").value;
 
-    const email =
-        document.getElementById("emailUsuario").value.trim();
-
-    const cpf =
-        document.getElementById("cpf").value.trim();
-
-    const telefone =
-        document.getElementById("telefone").value.trim();
-
-    const perfil =
-        document.getElementById("perfil").value;
-
-    const escola =
-        document.getElementById("escola").value;
-
-    const senha =
-        document.getElementById("senhaUsuario").value;
-
-    const confirmarSenha =
-        document.getElementById("confirmarSenha").value;
-
-
-    if (
-        !nome ||
-        !email ||
-        !cpf ||
-        !telefone ||
-        !perfil ||
-        !escola ||
-        !senha
-    ) {
-
+    if (!nome || !email || !cpf || !telefone || !perfil || !escola || !senha) {
         alert("Preencha todos os campos.");
-
         return;
-
     }
 
+    if (senha.length < 8) {
+        alert("A senha deve possuir pelo menos 8 caracteres.");
+        return;
+    }
 
     if (senha !== confirmarSenha) {
-
         alert("As senhas não são iguais.");
-
         return;
-
     }
 
+    const token = obterToken();
 
-    const usuario = {
-
-        nome: nome,
-        email: email,
-        cpf: cpf,
-        telefone: telefone,
-        perfil: perfil,
-        escola: escola,
-        senha: senha
-
-    };
-
+    if (!token) {
+        alert("Sessão não encontrada. Faça login novamente.");
+        return;
+    }
 
     try {
-
-        const resposta = await fetch(
-            "/api/usuarios",
-            {
-
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify(usuario)
-
-            }
-        );
-
+        const resposta = await fetch("/api/usuarios", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                nome, email, cpf, telefone, perfil, escola, senha
+            })
+        });
 
         const dados = await resposta.json();
 
-
         if (!resposta.ok) {
-
-            alert(
-                dados.mensagem ||
-                "Não foi possível cadastrar o usuário."
-            );
-
+            alert(dados.mensagem || "Erro ao cadastrar usuário.");
             return;
-
         }
 
-
         alert("Usuário cadastrado com sucesso!");
-
-
         window.location.href = "usuarios.html";
 
-
     } catch (erro) {
-
         console.error(erro);
-
-        alert(
-            "Não foi possível conectar com o servidor."
-        );
-
+        alert("Não foi possível conectar com o servidor.");
     }
-
 });
 
-
-// =====================================
-// INICIAR
-// =====================================
-
-carregarEscolas();
-
+document.addEventListener("DOMContentLoaded", carregarEscolas);
 </script>
 
 </body>

@@ -27,8 +27,7 @@
             <a href="configuracoes.html">⚙️ Configurações</a>
         </nav>
 
-        <button class="logout"
-            onclick="window.location.href='index.html'">
+        <button class="logout" onclick="window.location.href='index.html'">
             Sair
         </button>
     </aside>
@@ -44,6 +43,7 @@
         </header>
 
         <section class="panel">
+
             <div class="panel-header">
                 <div>
                     <h2 id="tituloFormulario">Cadastrar Aluno</h2>
@@ -59,8 +59,7 @@
 
                     <div>
                         <label>Nome completo *</label>
-                        <input id="nome" required
-                            placeholder="Nome do aluno">
+                        <input id="nome" required placeholder="Nome do aluno">
                     </div>
 
                     <div>
@@ -70,8 +69,7 @@
 
                     <div>
                         <label>CPF</label>
-                        <input id="cpf"
-                            placeholder="CPF do aluno">
+                        <input id="cpf" placeholder="CPF do aluno">
                     </div>
 
                     <div>
@@ -86,20 +84,17 @@
 
                     <div>
                         <label>Responsável</label>
-                        <input id="responsavel"
-                            placeholder="Nome do responsável">
+                        <input id="responsavel" placeholder="Nome do responsável">
                     </div>
 
                     <div>
                         <label>Telefone</label>
-                        <input id="telefone"
-                            placeholder="Telefone">
+                        <input id="telefone" placeholder="Telefone">
                     </div>
 
                     <div>
                         <label>Endereço</label>
-                        <input id="endereco"
-                            placeholder="Endereço completo">
+                        <input id="endereco" placeholder="Endereço completo">
                     </div>
 
                     <div>
@@ -166,6 +161,7 @@
     </main>
 </div>
 
+
 <script>
 const API = "/api";
 
@@ -174,47 +170,118 @@ const lista = document.getElementById("listaAlunos");
 const mensagem = document.getElementById("mensagem");
 
 let alunos = [];
+let temporizadorBusca;
+
+function obterToken() {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        throw new Error("Faça login novamente.");
+    }
+
+    return token;
+}
+
+function cabecalhos(json = false) {
+    const headers = {
+        Authorization: `Bearer ${obterToken()}`
+    };
+
+    if (json) {
+        headers["Content-Type"] = "application/json";
+    }
+
+    return headers;
+}
+
+async function tratarResposta(resposta) {
+    const resultado = await resposta.json().catch(() => ({}));
+
+    if (resposta.status === 401 || resposta.status === 403) {
+        throw new Error("Acesso não autorizado. Faça login novamente.");
+    }
+
+    if (!resposta.ok) {
+        throw new Error(
+            resultado.mensagem || `Erro HTTP ${resposta.status}`
+        );
+    }
+
+    return resultado;
+}
+
+function mostrarMensagem(texto, erro = false) {
+    mensagem.textContent = texto;
+    mensagem.style.color = erro ? "red" : "green";
+}
+
+// =====================================
+// CARREGAR ESCOLAS
+// =====================================
 
 async function carregarEscolas() {
+    const select = document.getElementById("escola_id");
+
     try {
-        const resposta = await fetch(`${API}/escolas`);
-
-        if (!resposta.ok) throw new Error();
-
-        const escolas = await resposta.json();
-
-        const select = document.getElementById("escola_id");
-
-        select.innerHTML = '<option value="">Selecione uma escola</option>';
-
-        escolas.filter(e => e.status === "ativa").forEach(escola => {
-            const option = document.createElement("option");
-            option.value = escola.id;
-            option.textContent = escola.nome;
-            select.appendChild(option);
+        const resposta = await fetch(`${API}/escolas`, {
+            headers: cabecalhos()
         });
 
+        const escolas = await tratarResposta(resposta);
+
+        if (!Array.isArray(escolas)) {
+            throw new Error("Resposta inválida ao carregar escolas.");
+        }
+
+        select.innerHTML =
+            '<option value="">Selecione uma escola</option>';
+
+        escolas
+            .filter(escola =>
+                !escola.status ||
+                String(escola.status).toLowerCase() === "ativa" ||
+                String(escola.status).toLowerCase() === "ativo"
+            )
+            .forEach(escola => {
+                const option = document.createElement("option");
+                option.value = escola.id;
+                option.textContent = escola.nome;
+                select.appendChild(option);
+            });
+
     } catch (erro) {
-        mensagem.textContent = "Erro ao carregar escolas.";
+        mostrarMensagem(erro.message, true);
+        throw erro;
     }
 }
 
+// =====================================
+// CARREGAR ALUNOS
+// =====================================
+
 async function carregarAlunos(busca = "") {
+    lista.innerHTML =
+        '<tr><td colspan="6">Carregando alunos...</td></tr>';
+
     try {
         const resposta = await fetch(
-            `${API}/alunos?busca=${encodeURIComponent(busca)}`
+            `${API}/alunos?busca=${encodeURIComponent(busca)}`,
+            {
+                headers: cabecalhos()
+            }
         );
 
-        if (!resposta.ok) throw new Error();
+        alunos = await tratarResposta(resposta);
 
-        alunos = await resposta.json();
+        if (!Array.isArray(alunos)) {
+            throw new Error("Resposta inválida ao carregar alunos.");
+        }
 
         lista.innerHTML = "";
 
         if (alunos.length === 0) {
-            lista.innerHTML = `
-                <tr><td colspan="6">Nenhum aluno encontrado.</td></tr>
-            `;
+            lista.innerHTML =
+                '<tr><td colspan="6">Nenhum aluno encontrado.</td></tr>';
             return;
         }
 
@@ -223,7 +290,7 @@ async function carregarAlunos(busca = "") {
 
             function criarCelula(valor) {
                 const td = document.createElement("td");
-                td.textContent = valor || "-";
+                td.textContent = valor ?? "-";
                 return td;
             }
 
@@ -240,42 +307,62 @@ async function carregarAlunos(busca = "") {
             editar.onclick = () => editarAluno(aluno.id);
 
             const status = document.createElement("button");
-            status.textContent =
-                aluno.status === "Ativo" ? "Desativar" : "Ativar";
+            const ativo =
+                String(aluno.status).toLowerCase() === "ativo";
 
+            status.textContent = ativo ? "Desativar" : "Ativar";
             status.onclick = () => alterarStatus(aluno);
+
+            const senha = document.createElement("button");
+            senha.textContent = "🔑 Definir senha";
+            senha.onclick = () => definirSenha(aluno);
 
             const excluir = document.createElement("button");
             excluir.textContent = "Excluir";
             excluir.onclick = () => excluirAluno(aluno.id);
 
-            acoes.append(editar, status, excluir);
+            acoes.append(editar, status, senha, excluir);
             tr.appendChild(acoes);
-
             lista.appendChild(tr);
         });
 
     } catch (erro) {
-        lista.innerHTML = `
-            <tr><td colspan="6">Erro ao carregar alunos.</td></tr>
-        `;
+        console.error("Erro ao carregar alunos:", erro);
+
+        lista.innerHTML = "";
+
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+
+        td.colSpan = 6;
+        td.textContent = erro.message;
+
+        tr.appendChild(td);
+        lista.appendChild(tr);
     }
 }
 
-form.addEventListener("submit", async function(evento) {
+// =====================================
+// CADASTRAR E EDITAR ALUNO
+// =====================================
+
+form.addEventListener("submit", async evento => {
     evento.preventDefault();
 
     const id = document.getElementById("alunoId").value;
 
     const dados = {
-        nome: document.getElementById("nome").value,
-        data_nascimento: document.getElementById("data_nascimento").value,
-        cpf: document.getElementById("cpf").value,
+        nome: document.getElementById("nome").value.trim(),
+        data_nascimento:
+            document.getElementById("data_nascimento").value,
+        cpf: document.getElementById("cpf").value.trim(),
         sexo: document.getElementById("sexo").value,
-        responsavel: document.getElementById("responsavel").value,
-        telefone: document.getElementById("telefone").value,
-        endereco: document.getElementById("endereco").value,
-        escola_id: document.getElementById("escola_id").value || null
+        responsavel:
+            document.getElementById("responsavel").value.trim(),
+        telefone: document.getElementById("telefone").value.trim(),
+        endereco: document.getElementById("endereco").value.trim(),
+        escola_id:
+            document.getElementById("escola_id").value || null
     };
 
     try {
@@ -283,38 +370,31 @@ form.addEventListener("submit", async function(evento) {
             id ? `${API}/alunos/${id}` : `${API}/alunos`,
             {
                 method: id ? "PUT" : "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
+                headers: cabecalhos(true),
                 body: JSON.stringify(dados)
             }
         );
 
-        const resultado = await resposta.json();
+        const resultado = await tratarResposta(resposta);
 
-        if (!resposta.ok) {
-            throw new Error(resultado.mensagem);
-        }
+        mostrarMensagem(
+            resultado.mensagem || "Aluno salvo com sucesso!"
+        );
 
-        mensagem.textContent = resultado.mensagem;
-
-        form.reset();
-        document.getElementById("alunoId").value = "";
-        document.getElementById("tituloFormulario").textContent =
-            "Cadastrar Aluno";
-
-        document.getElementById("cancelarEdicao").hidden = true;
-
+        limparFormulario();
         await carregarAlunos();
-        await carregarEscolas();
 
     } catch (erro) {
-        mensagem.textContent = erro.message || "Erro ao salvar aluno.";
+        mostrarMensagem(erro.message, true);
     }
 });
 
+// =====================================
+// EDITAR ALUNO
+// =====================================
+
 function editarAluno(id) {
-    const aluno = alunos.find(a => a.id === id);
+    const aluno = alunos.find(a => String(a.id) === String(id));
 
     if (!aluno) return;
 
@@ -326,8 +406,10 @@ function editarAluno(id) {
     document.getElementById("sexo").value = aluno.sexo || "";
     document.getElementById("responsavel").value =
         aluno.responsavel || "";
-    document.getElementById("telefone").value = aluno.telefone || "";
-    document.getElementById("endereco").value = aluno.endereco || "";
+    document.getElementById("telefone").value =
+        aluno.telefone || "";
+    document.getElementById("endereco").value =
+        aluno.endereco || "";
     document.getElementById("escola_id").value =
         aluno.escola_id || "";
 
@@ -336,69 +418,134 @@ function editarAluno(id) {
 
     document.getElementById("cancelarEdicao").hidden = false;
 
+    mostrarMensagem("Editando aluno.");
+
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-document.getElementById("cancelarEdicao").onclick = () => {
+// =====================================
+// LIMPAR FORMULÁRIO
+// =====================================
+
+function limparFormulario() {
     form.reset();
+
     document.getElementById("alunoId").value = "";
+
     document.getElementById("tituloFormulario").textContent =
         "Cadastrar Aluno";
+
     document.getElementById("cancelarEdicao").hidden = true;
-    mensagem.textContent = "";
+}
+
+document.getElementById("cancelarEdicao").onclick = () => {
+    limparFormulario();
+    mostrarMensagem("");
 };
 
-async function alterarStatus(aluno) {
-    const novoStatus =
-        aluno.status === "Ativo" ? "Inativo" : "Ativo";
+// =====================================
+// ATIVAR / DESATIVAR ALUNO
+// =====================================
 
-    if (!confirm(`Deseja alterar o status para ${novoStatus}?`)) return;
+async function alterarStatus(aluno) {
+    const ativo =
+        String(aluno.status).toLowerCase() === "ativo";
+
+    const novoStatus = ativo ? "Inativo" : "Ativo";
+
+    if (!confirm(`Deseja alterar o status para ${novoStatus}?`)) {
+        return;
+    }
 
     try {
         const resposta = await fetch(
             `${API}/alunos/${aluno.id}/status`,
             {
                 method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json"
-                },
+                headers: cabecalhos(true),
                 body: JSON.stringify({ status: novoStatus })
             }
         );
 
-        const resultado = await resposta.json();
+        const resultado = await tratarResposta(resposta);
 
-        if (!resposta.ok) throw new Error(resultado.mensagem);
+        mostrarMensagem(
+            resultado.mensagem || "Status atualizado!"
+        );
 
-        mensagem.textContent = resultado.mensagem;
-        carregarAlunos();
+        await carregarAlunos();
 
     } catch (erro) {
-        mensagem.textContent = erro.message;
+        mostrarMensagem(erro.message, true);
     }
 }
 
+// =====================================
+// DEFINIR SENHA DO ALUNO
+// =====================================
+
+async function definirSenha(aluno) {
+    const senha = prompt(
+        `Digite a nova senha para ${aluno.nome} (mínimo 8 caracteres):`
+    );
+
+    if (senha === null) return;
+
+    if (senha.length < 8) {
+        alert("A senha deve ter pelo menos 8 caracteres.");
+        return;
+    }
+
+    try {
+        const resposta = await fetch(
+            `${API}/alunos/${aluno.id}/senha`,
+            {
+                method: "PUT",
+                headers: cabecalhos(true),
+                body: JSON.stringify({ senha })
+            }
+        );
+
+        const resultado = await tratarResposta(resposta);
+
+        alert(resultado.mensagem || "Senha cadastrada com sucesso!");
+
+    } catch (erro) {
+        alert(erro.message);
+    }
+}
+
+// =====================================
+// EXCLUIR ALUNO
+// =====================================
+
 async function excluirAluno(id) {
-    if (!confirm("Tem certeza que deseja excluir este aluno?")) return;
+    if (!confirm("Tem certeza que deseja excluir este aluno?")) {
+        return;
+    }
 
     try {
         const resposta = await fetch(`${API}/alunos/${id}`, {
-            method: "DELETE"
+            method: "DELETE",
+            headers: cabecalhos()
         });
 
-        const resultado = await resposta.json();
+        const resultado = await tratarResposta(resposta);
 
-        if (!resposta.ok) throw new Error(resultado.mensagem);
+        mostrarMensagem(
+            resultado.mensagem || "Aluno excluído!"
+        );
 
-        mensagem.textContent = resultado.mensagem;
-        carregarAlunos();
+        await carregarAlunos();
 
     } catch (erro) {
-        mensagem.textContent = erro.message;
+        mostrarMensagem(erro.message, true);
     }
 }
 
-let temporizadorBusca;
+// =====================================
+// PESQUISAR ALUNOS
+// =====================================
 
 document.getElementById("busca").addEventListener("input", evento => {
     clearTimeout(temporizadorBusca);
@@ -408,8 +555,21 @@ document.getElementById("busca").addEventListener("input", evento => {
     }, 300);
 });
 
-carregarEscolas().then(() => carregarAlunos());
-</script>
+// =====================================
+// INICIALIZAR SISTEMA
+// =====================================
 
+async function iniciar() {
+    try {
+        obterToken();
+        await carregarEscolas();
+        await carregarAlunos();
+    } catch (erro) {
+        console.error("Erro ao iniciar módulo de alunos:", erro);
+    }
+}
+
+iniciar();
+</script>
 </body>
 </html>

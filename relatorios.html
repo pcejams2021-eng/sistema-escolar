@@ -1,339 +1,309 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Relatórios - Sistema Escolar</title>
 
     <link rel="stylesheet" href="style.css">
-
 </head>
 
 <body>
 
-    <div class="dashboard">
+<div class="dashboard">
 
-        <!-- MENU LATERAL -->
+    <!-- MENU LATERAL -->
+    <aside class="sidebar">
 
-        <aside class="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon">SE</div>
+            <h2>Sistema Escolar</h2>
+            <p>Gestão Escolar</p>
+        </div>
 
-            <div class="sidebar-logo">
+        <nav class="menu">
 
-                <div class="logo-icon">SE</div>
+            <a href="dashboard.html">🏠 Início</a>
+            <a href="usuarios.html">👥 Usuários</a>
+            <a href="escolas.html">🏫 Escolas</a>
+            <a href="alunos.html">🎓 Alunos</a>
+            <a href="matriculas.html">📋 Matrículas</a>
+            <a href="relatorios.html" class="active">📊 Relatórios</a>
+            <a href="configuracoes.html">⚙️ Configurações</a>
 
-                <h2>Sistema Escolar</h2>
+        </nav>
 
-                <p>Gestão de Usuários</p>
+        <button
+            type="button"
+            class="logout"
+            onclick="window.location.href='index.html'">
+            Sair
+        </button>
 
+    </aside>
+
+    <!-- CONTEÚDO -->
+    <main class="content">
+
+        <header class="topbar">
+
+            <div>
+                <h1>Relatórios</h1>
+                <p>Visão geral dos dados cadastrados</p>
             </div>
 
-
-            <nav class="menu">
-
-                <a href="dashboard.html">
-                    🏠 Início
-                </a>
-
-                <a href="usuarios.html">
-                    👥 Usuários
-                </a>
-
-                <a href="escolas.html">
-                    🏫 Escolas
-                </a>
-
-                <a href="relatorios.html" class="active">
-                    📊 Relatórios
-                </a>
-
-                <a href="configuracoes.html">
-                    ⚙️ Configurações
-                </a>
-
-            </nav>
-
-
-            <button class="logout" onclick="sair()">
-                Sair
-            </button>
-
-        </aside>
-
-
-        <!-- CONTEÚDO PRINCIPAL -->
-
-        <main class="content">
-
-            <header class="topbar">
-
-                <h1>Relatórios</h1>
-
-                <div class="user">
-                    👤 Administrador
-                </div>
-
-            </header>
-
-
-            <!-- CABEÇALHO -->
-
-            <section class="page-header">
-
-                <div>
-
-                    <h2>Relatórios do Sistema</h2>
-
-                    <p>
-                        Consulte os principais dados cadastrados.
-                    </p>
-
-                </div>
-
-            </section>
-
-
-            <!-- CARDS -->
-
-            <section class="cards">
-
-                <div class="card">
-
-                    <div class="card-icon">
-                        👥
-                    </div>
-
-                    <div>
-
-                        <h3 id="totalUsuarios">
-                            0
-                        </h3>
-
-                        <p>
-                            Total de Usuários
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <div class="card">
-
-                    <div class="card-icon">
-                        🏫
-                    </div>
-
-                    <div>
-
-                        <h3 id="totalEscolas">
-                            0
-                        </h3>
-
-                        <p>
-                            Total de Escolas
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <div class="card">
-
-                    <div class="card-icon">
-                        ✅
-                    </div>
-
-                    <div>
-
-                        <h3 id="usuariosAtivos">
-                            0
-                        </h3>
-
-                        <p>
-                            Usuários Ativos
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <div class="card">
-
-                    <div class="card-icon">
-                        🏫
-                    </div>
-
-                    <div>
-
-                        <h3 id="escolasAtivas">
-                            0
-                        </h3>
-
-                        <p>
-                            Escolas Ativas
-                        </p>
-
-                    </div>
-
-                </div>
-
-            </section>
-
-
-            <!-- RELATÓRIO DETALHADO -->
-
-            <section class="panel">
-
-                <h2>
-                    Resumo dos Dados
-                </h2>
-
-                <br>
-
-                <p>
-                    <strong>Total de usuários cadastrados:</strong>
-                    <span id="relatorioUsuarios">0</span>
-                </p>
-
-                <p>
-                    <strong>Total de escolas cadastradas:</strong>
-                    <span id="relatorioEscolas">0</span>
-                </p>
-
-                <p>
-                    <strong>Usuários ativos:</strong>
-                    <span id="relatorioUsuariosAtivos">0</span>
-                </p>
-
-                <p>
-                    <strong>Escolas ativas:</strong>
-                    <span id="relatorioEscolasAtivas">0</span>
-                </p>
-
-                <br>
-
-                <button
-                    class="new-user"
-                    onclick="gerarRelatorio()">
-
-                    📊 Gerar Relatório
-
-                </button>
-
-            </section>
-
-        </main>
-
+            <div class="user">
+                👤 Administrador
+            </div>
+
+        </header>
+
+        <!-- CABEÇALHO -->
+        <section class="page-header">
+
+            <div>
+                <h2>Relatórios do Sistema</h2>
+                <p>Consulte os principais dados cadastrados.</p>
+            </div>
+
+        </section>
+
+       
+<!-- INDICADORES -->
+<section class="cards">
+
+    <div class="card">
+        <div class="card-icon">👥</div>
+        <div>
+            <h3 id="totalUsuarios">0</h3>
+            <p>Total de Usuários</p>
+        </div>
     </div>
 
+    <div class="card">
+        <div class="card-icon">🏫</div>
+        <div>
+            <h3 id="totalEscolas">0</h3>
+            <p>Total de Escolas</p>
+        </div>
+    </div>
 
-    <!-- JAVASCRIPT -->
+    <div class="card">
+        <div class="card-icon">🎓</div>
+        <div>
+            <h3 id="totalAlunos">0</h3>
+            <p>Total de Alunos</p>
+        </div>
+    </div>
 
-    <script src="script.js"></script>
+    <div class="card">
+        <div class="card-icon">📚</div>
+        <div>
+            <h3 id="totalMatriculas">0</h3>
+            <p>Total de Matrículas</p>
+        </div>
+    </div>
 
+    <div class="card">
+        <div class="card-icon">✅</div>
+        <div>
+            <h3 id="usuariosAtivos">0</h3>
+            <p>Usuários Ativos</p>
+        </div>
+    </div>
 
-    <script>
+    <div class="card">
+        <div class="card-icon">🏫</div>
+        <div>
+            <h3 id="escolasAtivas">0</h3>
+            <p>Escolas Ativas</p>
+        </div>
+    </div>
 
-        // ===============================
-        // ATUALIZAR RELATÓRIOS
-        // ===============================
+    <div class="card">
+        <div class="card-icon">🎓</div>
+        <div>
+            <h3 id="alunosAtivos">0</h3>
+            <p>Alunos Ativos</p>
+        </div>
+    </div>
 
-        function atualizarRelatorios() {
+    <div class="card">
+        <div class="card-icon">📗</div>
+        <div>
+            <h3 id="matriculasAtivas">0</h3>
+            <p>Matrículas Ativas</p>
+        </div>
+    </div>
 
-            const usuarios =
-                JSON.parse(localStorage.getItem("usuarios")) || [];
+    <div class="card">
+        <div class="card-icon">🔄</div>
+        <div>
+            <h3 id="matriculasTransferidas">0</h3>
+            <p>Matrículas Transferidas</p>
+        </div>
+    </div>
 
+    <div class="card">
+        <div class="card-icon">❌</div>
+        <div>
+            <h3 id="matriculasCanceladas">0</h3>
+            <p>Matrículas Canceladas</p>
+        </div>
+    </div>
 
-            const escolas =
-                JSON.parse(localStorage.getItem("escolas")) || [];
+</section>
 
+        <!-- RESUMO -->
+        <section class="panel">
 
-            // ===============================
-            // USUÁRIOS
-            // ===============================
+            <h2>Resumo dos Dados</h2>
 
-            const totalUsuarios =
-                usuarios.length;
+            <br>
 
+            <p>
+                <strong>Total de usuários cadastrados:</strong>
+                <span id="relatorioUsuarios">0</span>
+            </p>
 
-            const usuariosAtivos =
-                usuarios.length;
+            <p>
+                <strong>Total de escolas cadastradas:</strong>
+                <span id="relatorioEscolas">0</span>
+            </p>
 
+            <p>
+                <strong>Usuários ativos:</strong>
+                <span id="relatorioUsuariosAtivos">0</span>
+            </p>
 
-            // ===============================
-            // ESCOLAS
-            // ===============================
+            <p>
+                <strong>Escolas ativas:</strong>
+                <span id="relatorioEscolasAtivas">0</span>
+            </p>
 
-            const totalEscolas =
-                escolas.length;
+            <br>
 
+            <button
+                type="button"
+                class="new-user"
+                onclick="gerarRelatorio()">
 
-            const escolasAtivas =
-                escolas.filter(function(escola) {
+                📊 Gerar Relatório
 
-                    return (
-                        escola.status &&
-                        escola.status.toLowerCase() === "ativa"
-                    );
+            </button>
 
-                }).length;
+            <p id="mensagemRelatorio" role="status"></p>
 
+        </section>
 
-            // ===============================
-            // CARDS
-            // ===============================
+    </main>
 
-            document.getElementById("totalUsuarios").textContent =
-                totalUsuarios;
+</div>
 
+<script src="script.js"></script>
 
-            document.getElementById("totalEscolas").textContent =
-                totalEscolas;
+<script>
 
+let dadosRelatorio = null;
 
-            document.getElementById("usuariosAtivos").textContent =
-                usuariosAtivos;
+// =====================================
+// CARREGAR DADOS DA API
+// =====================================
 
+async function atualizarRelatorios() {
 
-            document.getElementById("escolasAtivas").textContent =
-                escolasAtivas;
+    const mensagem = document.getElementById(
+        "mensagemRelatorio"
+    );
 
+    try {
+const resposta = await fetch("/api/dashboard", {
+    headers: {
+        "Authorization": `Bearer ${localStorage.getItem("token")}`
+    }
+});
 
-            // ===============================
-            // RELATÓRIO
-            // ===============================
+        if (!resposta.ok) {
+            throw new Error("Erro HTTP: " + resposta.status);
+        }
 
-            document.getElementById("relatorioUsuarios").textContent =
-                totalUsuarios;
+        const dados = await resposta.json();
 
+        dadosRelatorio = dados;
 
-            document.getElementById("relatorioEscolas").textContent =
-                totalEscolas;
+        
+const indicadores = {
+    totalUsuarios: dados.totalUsuarios,
+    totalEscolas: dados.totalEscolas,
+    totalAlunos: dados.totalAlunos,
+    totalMatriculas: dados.totalMatriculas,
 
+    usuariosAtivos: dados.usuariosAtivos,
+    escolasAtivas: dados.escolasAtivas,
+    alunosAtivos: dados.alunosAtivos,
 
-            document.getElementById("relatorioUsuariosAtivos").textContent =
-                usuariosAtivos;
+    matriculasAtivas: dados.matriculasAtivas,
+    matriculasTransferidas: dados.matriculasTransferidas,
+    matriculasCanceladas: dados.matriculasCanceladas,
 
+    relatorioUsuarios: dados.totalUsuarios,
+    relatorioEscolas: dados.totalEscolas,
+    relatorioUsuariosAtivos: dados.usuariosAtivos,
+    relatorioEscolasAtivas: dados.escolasAtivas
+};
 
-            document.getElementById("relatorioEscolasAtivas").textContent =
-                escolasAtivas;
+        for (const [id, valor] of Object.entries(indicadores)) {
+
+            document.getElementById(id).textContent =
+                valor ?? 0;
 
         }
 
+        mensagem.textContent = "Relatórios atualizados com sucesso!";
 
-        // ===============================
-        // CARREGAR RELATÓRIOS
-        // ===============================
+        console.log("Relatórios carregados:", dados);
 
-        atualizarRelatorios();
+    } catch (erro) {
 
-    </script>
+        console.error("Erro nos relatórios:", erro);
+
+        mensagem.textContent =
+            "Não foi possível carregar os relatórios. Verifique o servidor.";
+
+    }
+
+}
+
+// =====================================
+// GERAR RELATÓRIO
+// =====================================
+
+function gerarRelatorio() {
+
+    if (!dadosRelatorio) {
+
+        alert("Aguarde os dados dos relatórios carregarem.");
+
+        return;
+    }
+
+    window.print();
+
+}
+
+// =====================================
+// INICIALIZAÇÃO
+// =====================================
+
+document.addEventListener(
+    "DOMContentLoaded",
+    atualizarRelatorios
+);
+
+</script>
 
 </body>
-
 </html>

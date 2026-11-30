@@ -174,7 +174,11 @@ async function carregarUsuarios() {
 
     try {
 
-        const resposta = await fetch("/api/usuarios");
+        const resposta = await fetch("/api/usuarios", {
+    headers: {
+        "Authorization": `Bearer ${localStorage.getItem("token")}`
+    }
+});
 
         if (!resposta.ok) {
             throw new Error("Erro ao carregar usuários.");
@@ -244,12 +248,12 @@ function mostrarUsuarios(usuarios) {
         // PERFIL
 
         const colunaPerfil = document.createElement("td");
-        colunaPerfil.textContent = "Não informado";
+        colunaPerfil.textContent = usuario.perfil || "Não informado";
 
         // ESCOLA
 
         const colunaEscola = document.createElement("td");
-        colunaEscola.textContent = "Não informado";
+        colunaEscola.textContent = usuario.escola || "Não informado";
 
         // STATUS
 
@@ -363,74 +367,55 @@ function pesquisarUsuario() {
 // EDITAR USUÁRIO
 // =====================================
 
-async function editarUsuario(id) {
 
-    const usuario = listaUsuarios.find(function(item) {
-        return item.id === id;
-    });
+async function editarUsuario(id) {
+    const usuario = listaUsuarios.find(item => item.id === id);
 
     if (!usuario) return;
 
-    const novoNome = prompt(
-        "Digite o novo nome:",
-        usuario.nome
-    );
-
+    const novoNome = prompt("Digite o novo nome:", usuario.nome);
     if (novoNome === null) return;
 
-    if (novoNome.trim() === "") {
+    if (!novoNome.trim()) {
         alert("O nome não pode ficar vazio.");
         return;
     }
 
-    const novoEmail = prompt(
-        "Digite o novo e-mail:",
-        usuario.email
-    );
-
+    const novoEmail = prompt("Digite o novo e-mail:", usuario.email);
     if (novoEmail === null) return;
 
-    if (novoEmail.trim() === "") {
+    if (!novoEmail.trim()) {
         alert("O e-mail não pode ficar vazio.");
         return;
     }
 
     try {
-
-        const resposta = await fetch(
-            `/api/usuarios/${id}`,
-            {
-                method: "PUT",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({
-                    nome: novoNome.trim(),
-                    email: novoEmail.trim()
-                })
-            }
-        );
+        const resposta = await fetch(`/api/usuarios/${id}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${localStorage.getItem("token")}`
+            },
+            body: JSON.stringify({
+                nome: novoNome.trim(),
+                email: novoEmail.trim()
+            })
+        });
 
         const dados = await resposta.json();
 
         if (!resposta.ok) {
-            throw new Error(dados.mensagem);
+            throw new Error(dados.mensagem || "Erro ao editar usuário.");
         }
 
         alert("Usuário atualizado com sucesso!");
-
         await carregarUsuarios();
 
     } catch (erro) {
-
+        console.error(erro);
         alert(erro.message || "Erro ao editar usuário.");
-
     }
-
 }
-
 
 // =====================================
 // ATIVAR / DESATIVAR USUÁRIO
@@ -450,20 +435,18 @@ async function alterarStatus(id, statusAtual) {
     try {
 
         const resposta = await fetch(
-            `/api/usuarios/${id}/status`,
-            {
-                method: "PATCH",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({
-                    status: novoStatus
-                })
-            }
-        );
-
+    `/api/usuarios/${id}/status`,
+    {
+        method: "PATCH",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${localStorage.getItem("token")}`
+        },
+        body: JSON.stringify({
+            status: novoStatus
+        })
+    }
+);
         const dados = await resposta.json();
 
         if (!resposta.ok) {
@@ -487,46 +470,39 @@ async function alterarStatus(id, statusAtual) {
 // EXCLUIR USUÁRIO
 // =====================================
 
-async function excluirUsuario(id) {
 
-    const usuario = listaUsuarios.find(function(item) {
-        return item.id === id;
-    });
+async function excluirUsuario(id) {
+    const usuario = listaUsuarios.find(item => item.id === id);
 
     if (!usuario) return;
 
     const confirmar = confirm(
-        "Deseja realmente excluir o usuário " +
-        usuario.nome + "?"
+        "Deseja realmente excluir o usuário " + usuario.nome + "?"
     );
 
     if (!confirmar) return;
 
     try {
-
-        const resposta = await fetch(
-            `/api/usuarios/${id}`,
-            {
-                method: "DELETE"
+        const resposta = await fetch(`/api/usuarios/${id}`, {
+            method: "DELETE",
+            headers: {
+                "Authorization": `Bearer ${localStorage.getItem("token")}`
             }
-        );
+        });
 
         const dados = await resposta.json();
 
         if (!resposta.ok) {
-            throw new Error(dados.mensagem);
+            throw new Error(dados.mensagem || "Erro ao excluir usuário.");
         }
 
         alert("Usuário excluído com sucesso!");
-
         await carregarUsuarios();
 
     } catch (erro) {
-
+        console.error(erro);
         alert(erro.message || "Erro ao excluir usuário.");
-
     }
-
 }
 
 

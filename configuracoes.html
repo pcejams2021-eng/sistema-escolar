@@ -179,7 +179,9 @@ async function carregarConfiguracoes() {
 
     try {
 
-        const resposta = await fetch("/api/configuracoes");
+        const resposta = await fetch("/api/configuracoes", {
+    headers: obterCabecalhos()
+});
 
         if (!resposta.ok) {
             throw new Error("Erro ao carregar configurações.");
@@ -237,9 +239,7 @@ document.getElementById("configForm")
 
             method: "PUT",
 
-            headers: {
-                "Content-Type": "application/json"
-            },
+            headers: obterCabecalhos(true),
 
             body: JSON.stringify(dados)
 
@@ -275,8 +275,9 @@ async function baixarBackup() {
 
     try {
 
-        const resposta = await fetch("/api/backup");
-
+        const resposta = await fetch("/api/backup", {
+    headers: obterCabecalhos()
+});
         if (!resposta.ok) {
             throw new Error("Erro ao gerar backup.");
         }
@@ -346,12 +347,13 @@ async function restaurarBackup() {
 
         const resposta = await fetch("/api/backup/restaurar", {
 
-            method: "POST",
+    method: "POST",
 
-            body: dados
+    headers: obterCabecalhos(),
 
-        });
+    body: dados
 
+});
         const resultado = await resposta.json();
 
         mensagem.textContent = resultado.mensagem;

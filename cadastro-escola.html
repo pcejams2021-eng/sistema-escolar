@@ -65,111 +65,66 @@
                 </div>
 
 
-                <form id="cadastroEscolaForm">
+                
+<form id="cadastroEscolaForm">
 
-                    <div class="form-group">
-                        <label for="nomeEscola">
-                            Nome da Escola
-                        </label>
+    <div class="form-group">
+        <label for="nomeEscola">Nome da Escola</label>
+        <input type="text" id="nomeEscola"
+            placeholder="Digite o nome da escola" required>
+    </div>
 
-                        <input
-                            type="text"
-                            id="nomeEscola"
-                            placeholder="Digite o nome da escola"
-                            required
-                        >
-                    </div>
+    <div class="form-group">
+        <label for="codigoEscola">Código da Escola</label>
+        <input type="text" id="codigoEscola"
+            placeholder="Digite o código da escola" required>
+    </div>
 
+    <div class="form-group">
+        <label for="cidadeEscola">Cidade</label>
+        <input type="text" id="cidadeEscola"
+            placeholder="Digite a cidade" required>
+    </div>
 
-                    <div class="form-group">
-                        <label for="codigoEscola">
-                            Código da Escola
-                        </label>
+    <div class="form-group">
+        <label for="enderecoEscola">Endereço</label>
+        <input type="text" id="enderecoEscola"
+            placeholder="Digite o endereço" required>
+    </div>
 
-                        <input
-                            type="text"
-                            id="codigoEscola"
-                            placeholder="Digite o código da escola"
-                            required
-                        >
-                    </div>
+    <div class="form-group">
+        <label for="diretorEscola">Diretor(a)</label>
+        <input type="text" id="diretorEscola"
+            placeholder="Digite o nome do diretor" required>
+    </div>
 
+    <div class="form-group">
+        <label for="telefoneEscola">Telefone</label>
+        <input type="text" id="telefoneEscola"
+            placeholder="(00) 00000-0000" required>
+    </div>
 
-                    <div class="form-group">
-                        <label for="enderecoEscola">
-                            Endereço
-                        </label>
+    <div class="form-group">
+        <label for="statusEscola">Status</label>
+        <select id="statusEscola" required>
+            <option value="">Selecione</option>
+            <option value="ativa">Ativa</option>
+            <option value="inativa">Inativa</option>
+        </select>
+    </div>
 
-                        <input
-                            type="text"
-                            id="enderecoEscola"
-                            placeholder="Digite o endereço"
-                            required
-                        >
-                    </div>
+    <div class="form-actions">
+        <button type="button" class="cancel-button"
+            onclick="voltarEscolas()">
+            Cancelar
+        </button>
 
+        <button type="submit" class="save-button">
+            Salvar Escola
+        </button>
+    </div>
 
-                    <div class="form-group">
-                        <label for="telefoneEscola">
-                            Telefone
-                        </label>
-
-                        <input
-                            type="text"
-                            id="telefoneEscola"
-                            placeholder="(00) 00000-0000"
-                            required
-                        >
-                    </div>
-
-
-                    <div class="form-group">
-                        <label for="diretorEscola">
-                            Diretor(a)
-                        </label>
-
-                        <input
-                            type="text"
-                            id="diretorEscola"
-                            placeholder="Digite o nome do diretor"
-                            required
-                        >
-                    </div>
-
-
-                    <div class="form-group">
-                        <label for="statusEscola">
-                            Status
-                        </label>
-
-                        <select id="statusEscola" required>
-                            <option value="">Selecione</option>
-                            <option value="ativa">Ativa</option>
-                            <option value="inativa">Inativa</option>
-                        </select>
-                    </div>
-
-
-                    <div class="form-actions">
-
-                        <button
-                            type="button"
-                            class="cancel-button"
-                            onclick="voltarEscolas()"
-                        >
-                            Cancelar
-                        </button>
-
-                        <button
-                            type="submit"
-                            class="save-button"
-                        >
-                            Salvar Escola
-                        </button>
-
-                    </div>
-
-                </form>
+</form>
 
             </section>
 
@@ -181,76 +136,72 @@
     
 <script src="script.js"></script>
 
-<script>
 
-// =====================================
-// CADASTRAR ESCOLA
-// =====================================
+    <script>
+        // =====================================
+        // CADASTRAR ESCOLA
+        // =====================================
 
-document.getElementById("cadastroEscolaForm")
-.addEventListener("submit", async function(event) {
+        document.getElementById("cadastroEscolaForm")
+        .addEventListener("submit", async function(event) {
 
-    event.preventDefault();
+            event.preventDefault();
 
-    const nome = document.getElementById("nomeEscola").value.trim();
-    const codigo = document.getElementById("codigoEscola").value.trim();
-    const endereco = document.getElementById("enderecoEscola").value.trim();
-    const telefone = document.getElementById("telefoneEscola").value.trim();
-    const diretor = document.getElementById("diretorEscola").value.trim();
-    const status = document.getElementById("statusEscola").value;
+            const nome = document.getElementById("nomeEscola").value.trim();
+            const codigo = document.getElementById("codigoEscola").value.trim();
+            const cidade = document.getElementById("cidadeEscola").value.trim();
+            const endereco = document.getElementById("enderecoEscola").value.trim();
+            const telefone = document.getElementById("telefoneEscola").value.trim();
+            const diretor = document.getElementById("diretorEscola").value.trim();
+            const status = document.getElementById("statusEscola").value;
 
-    if (!nome || !codigo || !endereco ||
-        !telefone || !diretor || !status) {
+            const token = localStorage.getItem("token");
 
-        alert("Preencha todos os campos da escola.");
-        return;
-    }
+            if (!token) {
+                alert("Sua sessão expirou. Faça login novamente.");
+                window.location.href = "index.html";
+                return;
+            }
 
-    try {
+            try {
+                const resposta = await fetch("/api/escolas", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        nome,
+                        codigo,
+                        cidade,
+                        endereco,
+                        telefone,
+                        diretor,
+                        status
+                    })
+                });
 
-        const resposta = await fetch("/api/escolas", {
+                const dados = await resposta.json();
 
-            method: "POST",
+                if (!resposta.ok) {
+                    throw new Error(dados.mensagem);
+                }
 
-            headers: {
-                "Content-Type": "application/json"
-            },
+                alert("Escola cadastrada com sucesso!");
+                window.location.href = "escolas.html";
 
-            body: JSON.stringify({
-                nome,
-                codigo,
-                endereco,
-                telefone,
-                diretor,
-                status
-            })
-
+            } catch (erro) {
+                alert(erro.message || "Erro ao cadastrar escola.");
+                console.error(erro);
+            }
         });
 
-        const dados = await resposta.json();
-
-        if (!resposta.ok) {
-            throw new Error(dados.mensagem);
+        function voltarEscolas() {
+            window.location.href = "escolas.html";
         }
+    </script>
 
-        alert("Escola cadastrada com sucesso!");
-
-        document.getElementById("cadastroEscolaForm").reset();
-
-        window.location.href = "escolas.html";
-
-    } catch (erro) {
-
-        console.error(erro);
-
-        alert(erro.message || "Erro ao cadastrar escola.");
-
-    }
-
-});
-
-</script>
+    <script src="script.js"></script>
 
 </body>
-
 </html>
