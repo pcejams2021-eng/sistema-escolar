@@ -1545,7 +1545,7 @@ async function iniciarServidor() {
 
         await garantirAdministrador();
 
-        const servidor = app.listen(PORTA, "127.0.0.1");
+        const servidor = app.listen(PORTA, "0.0.0.0");
 
         servidor.on("listening", () => {
             console.log("=====================================");

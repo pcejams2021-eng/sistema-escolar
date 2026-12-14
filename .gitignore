@@ -1,13 +1,16 @@
-sistema-escolar-api/*.db
+
+# Dependências
+node_modules/
+sistema-escolar-api/node_modules/
+
+# Arquivos de ambiente e senhas
 .env
 .env.*
-node_modules/
-sistema-escolar-api/*.db
-backups/
-*.db
+
+# Banco de dados local
 *.db
 *.db-shm
 *.db-wal
+
+# Backups
 backups/
-node_modules/
-.env

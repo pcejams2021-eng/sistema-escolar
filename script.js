@@ -3,7 +3,7 @@
 // CONFIGURAÇÃO DA API
 // =====================================
 
-const API = "http://127.0.0.1:3000";
+const API = "";
 // =====================================
 // CABEÇALHOS DE AUTENTICAÇÃO
 // =====================================
@@ -256,15 +256,7 @@ async function listarEscolas() {
     if (!tabela) return;
 
     try {
-        const token = localStorage.getItem("token");
-
-        const resposta = await fetch(`${API}/api/escolas`, {
-            method: "GET",
-            headers: {
-                "Authorization": `Bearer ${token}`,
-                "Content-Type": "application/json"
-            }
-        });
+        const resposta = await requisicaoAPI("/api/escolas");
 
         if (!resposta.ok) {
             throw new Error("Erro ao consultar escolas.");

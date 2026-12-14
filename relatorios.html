@@ -220,10 +220,8 @@ async function atualizarRelatorios() {
     );
 
     try {
-const resposta = await fetch("/api/dashboard", {
-    headers: {
-        "Authorization": `Bearer ${localStorage.getItem("token")}`
-    }
+const resposta = await requisicaoAPI("/api/dashboard", {
+    method: "GET"
 });
 
         if (!resposta.ok) {
