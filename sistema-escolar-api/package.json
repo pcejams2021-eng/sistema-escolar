@@ -1,26 +1,18 @@
+
 {
   "name": "sistema-escolar-api",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "private": true,
+  "main": "server.js",
   "type": "commonjs",
   "dependencies": {
-    "bcrypt": "^6.0.0",
+    "@vercel/node": "^5.5.20",
+    "express": "^5.3.0",
+    "cors": "^2.8.6",
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^13.2.0",
-    "cors": "^2.8.6",
+    "multer": "^2.5.0",
     "dotenv": "^18.0.10",
-    "express": "^5.3.0",
-    "multer": "^2.5.0"
-  },
-  "allowScripts": {
-    "bcrypt@6.0.0": true,
-    "better-sqlite3@13.2.0": true
+    "pg": "^8.23.1"
   }
 }
