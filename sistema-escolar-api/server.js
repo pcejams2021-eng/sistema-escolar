@@ -216,7 +216,18 @@ async function garantirAdministrador() {
 app.get("/", (req, res) => {
     res.sendFile(path.join(pastaSistema, "index.html"));
 });
-
+let adminGarantido = false;
+app.use(async (req, res, next) => {
+    if (!adminGarantido) {
+        try {
+            await garantirAdministrador();
+            adminGarantido = true;
+        } catch (erro) {
+            return erroServidor(res, erro, "Erro ao inicializar administrador.");
+        }
+    }
+    next();
+});
 // =====================================
 // LOGIN ADMINISTRATIVO
 // =====================================
