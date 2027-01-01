@@ -18,9 +18,9 @@ const caminhoBanco = path.join(
 
 const db = new Database(caminhoBanco);
 
-db.pragma("foreign_keys = ON");
-db.pragma("journal_mode = WAL");
-db.pragma("busy_timeout = 5000");
+db.exec("PRAGMA foreign_keys = ON;");
+db.exec("PRAGMA journal_mode = WAL;");
+db.exec("PRAGMA busy_timeout = 5000;");
 
 // =====================================
 // FUNÇÃO PARA ADICIONAR COLUNAS
