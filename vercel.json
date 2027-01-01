@@ -1,9 +1,8 @@
 {
-  "$schema": "https://vercel.sh",
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "/API do sistema escolar/server.js"
+      "destination": "/API%20do%20sistema%20escolar/server.js"
     }
   ]
 }
