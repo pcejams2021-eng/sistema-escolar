@@ -1,3 +1,4 @@
+const db = require("./database.js");
 const app = require("./server.js");
 
 module.exports = (req, res) => {
@@ -10,4 +11,5 @@ module.exports = (req, res) => {
         });
     }
 };
+
 
