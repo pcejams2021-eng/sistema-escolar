@@ -1,7 +1,7 @@
 {
   "functions": {
     "api/index.js": {
-      "includeFiles": "API do sistema escolar/**"
+      "includeFiles": "api/**"
     }
   },
   "rewrites": [
